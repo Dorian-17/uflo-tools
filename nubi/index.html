@@ -20,6 +20,8 @@ h1{font-size:22px;font-weight:600;line-height:1.3;margin:0 0 4px;letter-spacing:
 #stage{background:var(--rel);border:1px solid var(--line);border-radius:28px;touch-action:none;user-select:none;-webkit-user-select:none}
 #stage svg{display:block;width:100%;height:auto}
 aside{display:flex;flex-direction:column;gap:22px}
+.py{display:grid;grid-template-columns:52px 1fr 36px;gap:6px 10px;align-items:center;font-size:13px}.py input{width:100%}.py output{font-variant-numeric:tabular-nums;color:var(--gray);text-align:right}
+.note{font-size:12px;line-height:1.6;color:var(--gray);margin:8px 0 0}
 .grp h2{font-size:13px;font-weight:600;line-height:1;color:var(--gray);margin:0 0 10px;letter-spacing:.02em}
 .row{display:flex;flex-wrap:wrap;gap:6px}
 button{font:15px inherit;font-family:inherit;color:var(--ink);background:var(--rhi);border:1px solid var(--line);border-radius:22px;padding:0 14px;height:40px;cursor:pointer}
@@ -61,6 +63,10 @@ label{font-size:14px;display:flex;gap:8px;align-items:center}
   <div class="grp"><h2>一轮体验 Flow</h2><div class="row"><button id="play">播放 ↺</button></div></div>
   <div class="grp"><h2>物理 Physics（N-2.2）</h2>
     <table><tr><td>阻尼比 ζ</td><td>0.62</td></tr><tr><td>响应</td><td>0.36 s</td></tr><tr><td>慢收</td><td>最后 15% · 0.55 s</td></tr><tr><td>表面耦合</td><td>0.35</td></tr><tr><td>脱手上限</td><td>0.7 W</td></tr><tr><td>挠痒波</td><td>振幅 3% · 波长 1/5 周长 · τ 0.38 s</td></tr></table></div>
+  <div class="grp"><h2>个人形状 Personal Y（试验 · 12/05）</h2>
+    <div class="py" id="py"></div>
+    <div class="row" style="margin-top:10px"><select id="pyAmp"><option value=".5" selected>标志级 50%（默认）</option><option value="1">个人卡 100%</option></select><button id="pyRnd">随机一位观众</button><button id="pyStd">回到标准</button></div>
+    <p class="note">按基础层 2.4–2.5：只改长宽比、三段宽、圆角、重心和倾斜（≤ ±9°），面积不变；누비 和身体、卡片同屏，默认按标志级 50%。约 1.2 s 过渡。</p></div>
   <div class="grp"><label><input type="checkbox" id="rm"> 减少动态效果（只切换状态）</label></div>
 </aside>
 </main>
@@ -81,6 +87,24 @@ const restRhythm=t=>(Math.sin(2*Math.PI*t/7)+.6*Math.sin(2*Math.PI*t/4.667+1.3))
 const PH={z:.62,T:.36,creep:.15,tau:.55,couple:.35,limit:.7*W};
 const w0=2*Math.PI/PH.T,K0=w0*w0,C0=2*PH.z*w0;
 const P=REST.map(p=>({x:p[0],y:p[1],vx:0,vy:0,cx:0,cy:0}));
+/* ── 个人形状（personalY v0.1 映射，作用在 누비 的留白轮廓上）：키→长宽比；위·가운데·아래→三段宽；가운데→圆角；길이→重心；위−아래→倾斜 ≤ ±9° ── */
+const REST0=REST.map(p=>[...p]),TGT=REST.map(p=>[...p]),PY={height:.5,upper:.5,middle:.5,lower:.5,length:.5};
+function pyShape(v,amp){let xs=REST0.map(p=>p[0]),ys=REST0.map(p=>p[1]);const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),H=y1-y0,cx=(x0+x1)/2;
+ const sy=1+.4*(v.height-.5),wf=t=>{const a=[[.2,v.upper],[.55,v.middle],[.9,v.lower]];let f;if(t<=a[0][0])f=a[0][1];else if(t>=a[2][0])f=a[2][1];else{const k=t<a[1][0]?0:1,u=(t-a[k][0])/(a[k+1][0]-a[k][0]);f=a[k][1]+(a[k+1][1]-a[k][1])*u;}return 1+.2*(f-.5);};
+ const g=Math.exp(.35*(v.length-.5));
+ let q=REST0.map(([x,y])=>{const t=(y-y0)/H;return[cx+(x-cx)*wf(t),y1-(1-Math.pow(t,g))*H*sy];});
+ const k=.45*(v.middle-.5),sm=q.map((_,i)=>{let ax=0,ay=0;for(let j=-6;j<=6;j++){const r=q[(i+j+N)%N];ax+=r[0];ay+=r[1];}return[ax/13,ay/13];});q=q.map((p,i)=>[p[0]+k*(sm[i][0]-p[0]),p[1]+k*(sm[i][1]-p[1])]);
+ const ang=Math.max(-9,Math.min(9,(v.upper-v.lower)*12))*Math.PI/180;q=q.map(([x,y])=>{const dx=x-cx,dy=y-y1;return[cx+dx*Math.cos(ang)-dy*Math.sin(ang),y1+dx*Math.sin(ang)+dy*Math.cos(ang)];});
+ let mx=0,my=0;q.forEach(p=>{mx+=p[0];my+=p[1];});mx/=N;my/=N;const sc=Math.sqrt(A0/area(q));q=q.map(p=>[mx+(p[0]-mx)*sc,my+(p[1]-my)*sc]);
+ const yb=Math.max(...q.map(p=>p[1])),dx=cx-mx;q=q.map(p=>[p[0]+dx,p[1]+(y1-yb)]);
+ return REST0.map((r,i)=>[r[0]+amp*(q[i][0]-r[0]),r[1]+amp*(q[i][1]-r[1])]);}
+function pyApply(){const t=pyShape(PY,+$('#pyAmp').value);t.forEach((p,i)=>{TGT[i][0]=p[0];TGT[i][1]=p[1];});}
+let pyLast=performance.now();(function pyTick(now){const dt=Math.min(.05,(now-pyLast)/1000);pyLast=now;const k=$('#rm').checked?1:1-Math.exp(-dt/.35);for(let i=0;i<N;i++){REST[i][0]+=(TGT[i][0]-REST[i][0])*k;REST[i][1]+=(TGT[i][1]-REST[i][1])*k;}requestAnimationFrame(pyTick);})(pyLast);
+[['height','키',0,1],['upper','위',-.3,1.3],['middle','가운데',-.3,1.3],['lower','아래',-.3,1.3],['length','길이',-.3,1.3]].forEach(([key,nm,a,b])=>{$('#py').insertAdjacentHTML('beforeend',`<label for="py_${key}">${nm}</label><input type="range" id="py_${key}" min="${a}" max="${b}" step=".01" value=".5"><output id="pyo_${key}">0</output>`);
+ $('#py_'+key).addEventListener('input',e=>{PY[key]=+e.target.value;$('#pyo_'+key).textContent=Math.round((PY[key]-.5)*100);pyApply();});});
+const pySet=v=>{Object.assign(PY,v);for(const k in PY){$('#py_'+k).value=PY[k];$('#pyo_'+k).textContent=Math.round((PY[k]-.5)*100);}pyApply();};
+$('#pyAmp').onchange=pyApply;$('#pyStd').onclick=()=>pySet({height:.5,upper:.5,middle:.5,lower:.5,length:.5});
+$('#pyRnd').onclick=()=>{const r=(a,b)=>a+Math.random()*(b-a);pySet({height:r(0,1),upper:r(-.3,1.3),middle:r(-.3,1.3),lower:r(-.3,1.3),length:r(-.3,1.3)});};
 
 /* ── 表情（v1） ── */
 const D={w:27,h:40,lidL:0,lidR:0,gx:0,gy:0,eye:0,tall:0,lean:0,pt:0,pa:200,wave:0,talk:0,hop:0,sink:0,scan:0};
