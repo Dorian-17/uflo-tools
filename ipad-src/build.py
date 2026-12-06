@@ -25,7 +25,8 @@ rep('<meta name="viewport" content="width=device-width,initial-scale=1">',
     '<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">\n'
     '<meta name="apple-mobile-web-app-capable" content="yes">\n'
     '<meta name="mobile-web-app-capable" content="yes">\n'
-    '<meta name="apple-mobile-web-app-status-bar-style" content="black">\n'
+    '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n'   # 12/07 实机：画面铺到状态栏下面，1376×1032 满屏，不再缩小留黑边
+    
     '<meta name="apple-mobile-web-app-title" content="UFLO">\n'
     '<meta name="theme-color" content="#121212">\n'
     '<link rel="apple-touch-icon" href="icon-180.png">\n'
@@ -42,7 +43,11 @@ if ('serviceWorker' in navigator) {
   const paint = () => { const r = document.getElementById('stOffR'), t = document.getElementById('stOff'); if (!r || !t) return; r.style.display = '';
     t.textContent = !off ? (navigator.serviceWorker.controller ? '확인 중…' : '준비 중… 와이파이를 켜 두세요') : off.n >= off.total - 1 ? `완료 · 파일 ${off.n}개 · ${off.ver}` : `받는 중 ${off.n} / ${off.total}`; };
   window.stOffRender = () => { paint(); ask(); };
-  navigator.serviceWorker.addEventListener('controllerchange', ask);
+  /* 新版本装好后：等画面回到 01 且 30 秒没人操作，自动重新载入（不打断正在体验的观众） */
+  const hadCtl = !!navigator.serviceWorker.controller; let pending = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { ask(); if (hadCtl) pending = true; });
+  setInterval(() => { try { const sc = document.getElementById('scroller');
+    if (pending && sc && sc.scrollTop < 5 && performance.now() - lastAct > 30000 && !(typeof INTRO !== 'undefined' && INTRO.on)) location.reload(); } catch (e) {} }, 5000);
 }
 </script>
 </body>"""

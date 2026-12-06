@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="UFLO">
 <meta name="theme-color" content="#121212">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -184,7 +184,8 @@ html[data-hd=c] #device[data-mat=relief] .hd.drag[data-l]:not(.zip)::before{tran
 /* v0.4（12/03 审查后：用户「好」→ 改 1–4 与 7） */
 #device,#device *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html,body{touch-action:manipulation;overscroll-behavior:none}
-.kiosk #device{border-radius:0}.kiosk body,.kiosk{background:#121212}.kiosk #dev{opacity:.55}
+.kiosk #device{border-radius:0}.kiosk body,.kiosk{background:#e6e6e6}   /* 12/07 实机：比例不完全吻合时留边用画面边缘的浅灰，不再出现黑边 */.kiosk #dev{opacity:.55}
+#rot{display:none}@media (orientation:portrait){.kiosk #rot{display:flex;position:fixed;inset:0;z-index:99;background:#e6e6e6;color:#121212;align-items:center;justify-content:center;font:500 28px/1.5 var(--f-kr);letter-spacing:-.02em}}   /* 12/07 竖着拿时提示转横 */
 #lock{position:absolute;left:380px;top:130px;width:616px;height:880px;z-index:4;touch-action:none;display:none}
 #spin{position:absolute;left:420px;top:130px;width:536px;height:860px;z-index:3;touch-action:pan-y;display:none;cursor:grab}   /* 12/06 06 手指左右拖动＝转动样本（竖向滑动仍交给翻页） */
 #next{position:absolute;left:50%;bottom:14px;width:72px;height:52px;margin-left:-36px;z-index:7;border:0;background:none;padding:0;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .5s var(--ease)}
@@ -633,6 +634,7 @@ html[data-thk=b] #card.cv12 .fa::after,html[data-thk=b] #card.cv12 .fb::after{bo
     <div class="r"><span>클라우드</span><span id="stCloud" style="font-size:14px;color:var(--gray)">—</span></div>
     <div class="row2"><button id="stFile">파일로 저장</button><button id="stWipe">기록 지우기</button></div>
     <div class="row2"><button id="stReset">처음부터 다시</button><button id="stClose" class="p">닫기</button></div></div></div>
+  <div id="rot">가로로 돌려 주세요 · Please turn sideways</div>
   <div id="idle" role="dialog" aria-modal="true"><div class="box"><p class="t">계속할까요?</p><p class="b">잠시 뒤 처음 화면으로 돌아가요.</p><div class="row"><button id="idleReset">처음으로</button><button id="idleGo" class="p">계속하기</button></div></div></div>
   <div id="ring" style="position:absolute;left:498px;top:868px;width:380px;height:130px;z-index:6;cursor:pointer;touch-action:none;pointer-events:none" aria-label="발밑을 꾹 누르기"></div>
   <div id="hold" style="opacity:0;pointer-events:none">
@@ -5653,7 +5655,11 @@ if ('serviceWorker' in navigator) {
   const paint = () => { const r = document.getElementById('stOffR'), t = document.getElementById('stOff'); if (!r || !t) return; r.style.display = '';
     t.textContent = !off ? (navigator.serviceWorker.controller ? '확인 중…' : '준비 중… 와이파이를 켜 두세요') : off.n >= off.total - 1 ? `완료 · 파일 ${off.n}개 · ${off.ver}` : `받는 중 ${off.n} / ${off.total}`; };
   window.stOffRender = () => { paint(); ask(); };
-  navigator.serviceWorker.addEventListener('controllerchange', ask);
+  /* 新版本装好后：等画面回到 01 且 30 秒没人操作，自动重新载入（不打断正在体验的观众） */
+  const hadCtl = !!navigator.serviceWorker.controller; let pending = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { ask(); if (hadCtl) pending = true; });
+  setInterval(() => { try { const sc = document.getElementById('scroller');
+    if (pending && sc && sc.scrollTop < 5 && performance.now() - lastAct > 30000 && !(typeof INTRO !== 'undefined' && INTRO.on)) location.reload(); } catch (e) {} }, 5000);
 }
 </script>
 </body></html>
