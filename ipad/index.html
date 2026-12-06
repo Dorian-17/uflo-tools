@@ -1244,7 +1244,7 @@ const scale = () => parseFloat(getComputedStyle(document.documentElement).getPro
 const KIOSK = /[?&]kiosk/.test(location.search) || matchMedia('(pointer: coarse)').matches;
 const EXHIBIT = document.documentElement.dataset.exhibit === '1' || /[?&]exhibit/.test(location.search) || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;   /* 12/07 用户「准备ipad实装…关闭制作模式」：主屏 App（展览包）里自动进展览模式——按步骤解锁、90 s 自动初始化；claude.ai 原型照旧 */
 if (KIOSK) document.documentElement.classList.add('kiosk');
-function fit() { document.documentElement.style.setProperty('--s', KIOSK ? Math.min(innerWidth / 1376, innerHeight / 1032) : Math.min(innerWidth / 1416, innerHeight / 1072)); }
+function fit() { const a = innerWidth / 1376, b = innerHeight / 1032; document.documentElement.style.setProperty('--s', KIOSK ? (Math.max(a, b) / Math.min(a, b) < 1.06 ? Math.max(a, b) : Math.min(a, b)) : Math.min(innerWidth / 1416, innerHeight / 1072)); }   /* 12/07 实机：比例差不到 6% 时铺满裁边（最多裁掉上下各十几 pt 背景），不留边 */
 addEventListener('resize', fit); fit();
 
 /* ── 导航图标（自制，24 网格，1.5 线） ── */

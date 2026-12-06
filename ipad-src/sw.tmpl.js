@@ -52,6 +52,18 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     const c = await caches.open(CACHE);
     const nav = req.mode === 'navigate';
+    if (nav) {   /* 页面本身：有网先取最新版（4 秒内、内容确认是 UFLO 才用），没网或被拦截页挡住时用缓存 */
+      try {
+        const r = await Promise.race([fetch(req, { cache: 'no-store' }), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 4000))]);
+        if (r.ok && (r.headers.get('content-type') || '').includes('text/html')) {
+          const t = await r.clone().text();
+          if (t.includes('UFLO') && (t.includes('data-exhibit') || url.pathname.includes('/card/'))) {
+            if (!url.pathname.includes('/card/')) { await c.put('index.html', r.clone()); await c.put('./', r.clone()); }
+            return r;
+          }
+        }
+      } catch (err) {}
+    }
     let hit = await c.match(req, { ignoreSearch: true, ignoreVary: true });
     if (!hit && nav) hit = await c.match(url.pathname.includes('/card/') ? 'card/index.html' : 'index.html');
     if (hit) return req.headers.has('range') ? ranged(req, hit) : hit;
