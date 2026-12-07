@@ -1177,7 +1177,7 @@ const EN = {   /* 12/07 按 claude/ipad-nubi-en-align-v1.md §2（用户「英�
   '지금': 'Now', '몸': 'Body', '맞춤': 'Set', '아직': 'Not yet', '만드는 중': 'Building', '완성': 'Done', '조정함': 'Adjusted', '그대로': 'Unchanged', '도착': 'Arrived',
   /* dock、面板 */
   '다음': 'Next',
-'여기를 눌러 주세요': 'Tap here', '꾹 눌러 주세요': 'Press and hold', '아래로 끌어 주세요': 'Drag down', '이름을 적어 주세요': 'Type your name', 'UFLO 소개': 'About UFLO', '서비스 소개': 'About', '내 몸 만들기': 'My body', '키·몸무게': 'Height · Weight', '생성': 'Build', '조정': 'Adjust', '카드': 'Card',
+'여기를 눌러 주세요': 'Tap here', '꾹 눌러 주세요': 'Press and hold', '아래로 끌어 주세요': 'Drag down', '이름을 적어 주세요': 'Type your name', '눌러서 뒤집어 보세요': 'Tap to flip it over', 'UFLO 소개': 'About UFLO', '서비스 소개': 'About', '내 몸 만들기': 'My body', '키·몸무게': 'Height · Weight', '생성': 'Build', '조정': 'Adjust', '카드': 'Card',
   '입어 보기 전에, 내 몸에서 먼저 움직여 봐요.': 'Before you try it on, move in it on your own body first.',
   'UFLO는 내 몸에 맞춘 디지털 몸으로<br>옷을 먼저 입어 보는 가상 피팅 서비스예요.': 'UFLO is a virtual fitting service:<br>try clothes on a digital body set to yours, first.',
   '내 몸 맞추기': 'Set up your body', '체형과 키·몸무게로 나와 닮은 몸을 만들어요.': 'Build a body like yours from body type, height and weight.',
@@ -2898,7 +2898,7 @@ function kiosk(i, p, now) {
   const ready = [false, true, P.sexChosen, genDone && genT() > 6.4, true, G.open > .9, true, false][i] && t > 1.2 && settled && i < maxI;
   $('#next').classList.toggle('on', !!ready && !dragging);
   { /* 点哪里提示：03 选体型、04 按住、06 拉拉链、08 写名字；页面停稳 3 秒且 3 秒没人碰才出现 */
-    const tg = !settled || dragging || INTRO.on ? null : i === 2 && !P.sexChosen ? ['#sexsel', '여기를 눌러 주세요'] : i === 3 && !genDone && !holding ? ['#ring', '꾹 눌러 주세요'] : i === 5 && G.open < .9 && H.zip && H.zip.classList.contains('on') ? [H.zip, '아래로 끌어 주세요'] : i === 7 && !document.querySelector('#card').classList.contains('named') ? ['#cname', '이름을 적어 주세요'] : null;
+    const tg = !settled || dragging || INTRO.on ? null : i === 2 && !P.sexChosen ? ['#sexsel', '여기를 눌러 주세요'] : i === 3 && !genDone && !holding ? ['#ring', '꾹 눌러 주세요'] : i === 5 && G.open < .9 && H.zip && H.zip.classList.contains('on') ? [H.zip, '아래로 끌어 주세요'] : i === 7 && !document.querySelector('#card').classList.contains('named') ? ['#cname', '이름을 적어 주세요'] : i === 7 && CARD.st >= 2 && !CARD.seenBack && !CARD.busy ? ['#card', '눌러서 뒤집어 보세요'] : null;   /* 12/07 用户「卡片那里第一张卡片的时候，也提醒一下是可以翻面的」：还没翻过面时，卡片中央出提示 */
     const th = $('#tapHint'), show = tg && t > 3 && now - lastAct > 3000;   /* 12/07 用户：3 秒没操作就出现 */
     if (show) { const el = typeof tg[0] === 'string' ? document.querySelector(tg[0]) : tg[0];
       if (el) { const r = el.getBoundingClientRect(), d = device.getBoundingClientRect(), k = scale(); th.style.left = ((r.left + r.width / 2 - d.left) / k).toFixed(0) + 'px'; th.style.top = ((r.top + r.height / 2 - d.top) / k).toFixed(0) + 'px';
@@ -3278,7 +3278,7 @@ const BY = (() => {
     const im = PRE[k]; (im && im.decode ? im.decode() : Promise.resolve()).then(run, run); };
   const setTxt = (el, ko) => { el.dataset.ko = ko; el.innerHTML = tr(ko); };
   /* ③ 翻面：平面收窄 → 换面 → 展开；翻到最窄时露出卡片侧边。点按、按钮、左右滑动三种都能翻 */
-  const setFace = v => { if (v === CARD.back) return; CARD.back = v; if (v) { CARD.backT = performance.now(); CARD.b2 = false; } cd.classList.toggle('back', v); setTxt($('#cflip'), v ? '앞면 보기' : '뒷면 보기'); BY.run(v); };
+  const setFace = v => { if (v === CARD.back) return; CARD.back = v; if (v) { CARD.backT = performance.now(); CARD.b2 = false; CARD.seenBack = true; } cd.classList.toggle('back', v); setTxt($('#cflip'), v ? '앞면 보기' : '뒷면 보기'); BY.run(v); };
   const shade = cd.querySelector('.shade');
   /* ang 0–180：0–90 是起始面转走，90–180 是另一面转回；dir 决定往左还是往右翻 */
   const setAng = (ang, b0, dir) => { const a = clamp(ang / 180) * 180, far = a > 90; setFace(far ? !b0 : b0);
