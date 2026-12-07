@@ -2560,6 +2560,10 @@ Object.keys(H).forEach(key => { const e = H[key];
   e.addEventListener('pointermove', moveDrag); e.addEventListener('pointerup', endDrag); e.addEventListener('pointercancel', endDrag); });
 const lock = $('#lock');
 const devXY = ev => { const r = device.getBoundingClientRect(), k = scale(); return [(ev.clientX - r.left) / k, (ev.clientY - r.top) / k]; };
+/* 12/07 实机：开启「사용법 유도」时 App 会被系统短暂打断，首屏影像停住、누비 的声音通道被挂起，之后不会自己恢复。这里每秒检查一次，并在回到前台、任何触摸时补一次：影像该播就播，声音通道该开就开 */
+function keepMedia() { try { const hv = document.querySelector('#hero video'); if (hv && !document.hidden && hv.paused && hv.readyState >= 2) { hv.muted = true; const p = hv.play(); if (p && p.catch) p.catch(() => {}); }
+  if (typeof voCtx !== 'undefined' && voCtx && voCtx.state !== 'running' && voCtx.state !== 'closed') voCtx.resume().catch(() => {}); } catch (e) {} }
+setInterval(keepMedia, 1000); ['visibilitychange', 'pageshow', 'focus'].forEach(t => addEventListener(t, () => setTimeout(keepMedia, 300))); document.addEventListener('pointerdown', keepMedia, true);
 const NO_TAP02 = true;   /* 12/07 用户「第一幕，手指不能点击，就按照顺序播放」：02 不再响应点人物，四个人按顺序轮播 */
 /* 02 B 方案：点一个人，直接聚焦到他（移动超过 10px 算滑动，不算点） */
 let luDown = null; document.addEventListener('pointerdown', ev => { luDown = devXY(ev); }, true);
