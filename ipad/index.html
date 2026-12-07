@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko" data-exhibit="1" data-card="card/"><head>
+<html lang="ko" data-log="" data-exhibit="1" data-card="card/"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2638,13 +2638,13 @@ let lastAct = performance.now(), chI = -1, chT = 0; const AUTO02 = { prev: -1, s
 /* 12/04 修：之前任何一次触摸都会先把提示框收起，导致「처음으로」点不到。提示框出现后，只有两个按钮能处理它 */
 const bump = () => { if (!$('#idle').classList.contains('on')) lastAct = performance.now(); };
 const resume = () => { lastAct = performance.now(); $('#idle').classList.remove('on'); };
-function restart() { $('#idle').classList.remove('on'); try { location.reload(); } catch (e) {} setTimeout(() => { try { location.href = location.href.split('#')[0]; } catch (e) {} }, 400); }
+function restart() { window.UFLO_FUN && UFLO_FUN.end(); $('#idle').classList.remove('on'); try { location.reload(); } catch (e) {} setTimeout(() => { try { location.href = location.href.split('#')[0]; } catch (e) {} }, 400); }
 ['pointerdown', 'wheel', 'keydown', 'touchstart'].forEach(t => window.addEventListener(t, bump, { passive: true, capture: true }));
 ['gesturestart', 'gesturechange', 'contextmenu'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
 document.addEventListener('dblclick', e => e.preventDefault());
 $('#idleGo').onclick = resume; $('#idleReset').onclick = restart;
 $('#next').onclick = () => go(Math.min(maxI, navI + 1));
-function begin(lang) { LANG = lang; applyLang(); voUnlock(); introStart(); stDone = false; stBump(); }   /* 12/05 双语：首屏选语言，一轮内不变 */
+function begin(lang) { LANG = lang; applyLang(); voUnlock(); introStart(); stDone = false; stBump(); window.UFLO_FUN && UFLO_FUN.start(); }   /* 12/05 双语：首屏选语言，一轮内不变 */
 $('#start').onclick = () => begin('ko'); $('#startEn').onclick = () => begin('en');
 /* ── 左上角 Y：④ 点一下＝UFLO 소개（品牌一句话＋介绍页二维码，二维码页面待建）；② 长按 3 秒＝운영 메뉴（工作人员） ── */
 const YM = $('#ymark'); $('#about .lk').innerHTML = $('#intro .lk').innerHTML;
@@ -2667,7 +2667,7 @@ function stBump(kind = 's') { const ph = kind === 's' ? (stCurPh = stPhase()) : 
   const L = stArr('uflo-log'); L.push(ev); stSet('uflo-log', L); const Q = stArr('uflo-q'); Q.push(ev); stSet('uflo-q', Q); stSync(); }
 /* 12/05 用户「每天记录能否云端保存……因为是租的 iPad」：三层保存——① 每条事件立刻发到 Google 表「UFLO_iPad_体验记录_2026」（Apps Script）；
    断网时排队，恢复后补传，表那边按 id 去重；② 浏览器里留一份完整事件日志；③ 운영 메뉴「파일로 저장」导出 CSV 到「文件」App。 */
-const LOG_URL = new URLSearchParams(location.search).get('log') || '';   /* 部署 Apps Script 后填入网页应用网址 */
+const LOG_URL = new URLSearchParams(location.search).get('log') || document.documentElement.dataset.log || '';   /* 部署 Apps Script 后填入网页应用网址 */
 const stArr = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return []; } }, stSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 let stBusy = false, stLastOk = '';
 /* 两条上传路：在 claude.ai artifact 里运行时，写进 artifact 自带的数据库（visits，只有所有者能读）；单独部署时，发到 Google 表的 Apps Script。 */
@@ -2681,6 +2681,22 @@ async function stSync() { const Q = stArr('uflo-q'); if ((!stDB && !LOG_URL) || 
   } catch (e) {} finally { stBusy = false; if ($('#staff').classList.contains('on')) stCloudRender(); } }
 function stCloudRender() { const n = stArr('uflo-q').length; $('#stCloud').textContent = !LOG_URL && !stDB ? '연결 안 됨' : n ? `대기 ${n}건${navigator.onLine ? '' : ' · 오프라인'}` : `저장됨${stLastOk ? ' · ' + stLastOk : ''}`; }
 setInterval(stSync, 30000); addEventListener('online', stSync); setTimeout(stSync, 3000);
+/* 12/07 自动统计（Dorian「我想要的是自动化的统计」「很多人没有到最后一步……怎么算」）：
+   每一轮一个 sid；记录走到的每一页（step 1–8）、卡片阶段（card 2＝写了名字、3＝出现 QR，带卡片编号），
+   自动初始化重新载入前记 end（最深到第几页）。和原有 start/complete 走同一条上传队列（uflo-q），表那边按 id 去重。不发名字。 */
+window.UFLO_FUN = (function () {
+  let sid = '', maxI = -1;
+  const ev = (event, x) => { if (!sid) return; const k = KST();
+    const e = Object.assign({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), time: `${stDay()} ${p2(k.h)}:${p2(k.mi)}:${p2(k.s)}`,
+      date: stDay(), event, phase: stCurPh, sid, lang: typeof LANG !== 'undefined' ? LANG : '' }, x || {});
+    const L = stArr('uflo-log'); L.push(e); stSet('uflo-log', L); const Q = stArr('uflo-q'); Q.push(e); stSet('uflo-q', Q); stSync(); };
+  setInterval(() => { if (!sid) return; const sc = document.getElementById('scroller'); if (!sc) return; const i = Math.round(sc.scrollTop / 1032);
+    if (i > maxI) { for (let n = maxI + 1; n <= i; n++) ev('step', { step: n + 1 }); maxI = i; } }, 500);
+  return {
+    start() { sid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); maxI = 0; ev('step', { step: 1 }); },
+    end() { if (sid) ev('end', { step: maxI + 1 }); sid = ''; },
+    card(n, tok) { ev('card', { step: n, card: tok ? String(tok).substr(18, 4) : '' }); } };
+})();
 function sheet(id, on) { $('#' + id).classList.toggle('on', on); lastAct = performance.now(); }
 function stRender() { const o = stGet(), d = stDay(), t = (stPhase() === 'expo' && o[d]) || { s: 0, c: 0 }, days = Object.keys(o).filter(k => EXPO[k]).sort(), tst = o.test || { s: 0, c: 0 }; let S = 0, C = 0; days.forEach(k => { S += o[k].s; C += o[k].c; });
   $('#stToday').textContent = `${t.s} / ${t.c}`; $('#stAll').textContent = `${S} / ${C}`;
@@ -3365,10 +3381,10 @@ const BY = (() => {
     const o = stGet(); let n = 0; Object.values(o).forEach(d => n += (d && d.s) || 0); $('#cardNo').textContent = 'NO. ' + String(Math.max(1, n)).padStart(4, '0');
     const k = KST(); $('#cardDt').textContent = `${k.y}.${p2(k.m)}.${p2(k.d)}`;
     BY.make();
-    cd.classList.add('named'); setTimeout(reveal, 950);   /* 12/05 开场改成「升起→翻开」，去掉磨砂淡出和扫光 */ CARD.st = 2; s8.classList.remove('st1'); s8.classList.add('st2'); setTxt($('#s8b'), '오른쪽에서 앞면을 골라요.<br>카드를 누르면 뒷면이 보여요.'); };
+    cd.classList.add('named'); setTimeout(reveal, 950);   /* 12/05 开场改成「升起→翻开」，去掉磨砂淡出和扫光 */ CARD.st = 2; window.UFLO_FUN && UFLO_FUN.card(2); s8.classList.remove('st1'); s8.classList.add('st2'); setTxt($('#s8b'), '오른쪽에서 앞면을 골라요.<br>카드를 누르면 뒷면이 보여요.'); };
   go.addEventListener('click', take); nm.addEventListener('keydown', e => { if (e.key === 'Enter') take(); });
   $('#cflip').addEventListener('click', () => flip(!CARD.back));
-  $('#cqrb').addEventListener('click', () => { CARD.st = 3; s8.classList.add('st3'); setTxt($('#s8b'), '오늘 맞춘 몸으로 만든 카드예요.'); cardQR();   /* 12/07 iPad 总查：原「휴대폰으로 가져가세요.」与 누비 v21 同句重复，改为说明卡片本身 */ });
+  $('#cqrb').addEventListener('click', () => { CARD.st = 3; setTimeout(() => window.UFLO_FUN && UFLO_FUN.card(3, CARD.qr), 0); s8.classList.add('st3'); setTxt($('#s8b'), '오늘 맞춘 몸으로 만든 카드예요.'); cardQR();   /* 12/07 iPad 总查：原「휴대폰으로 가져가세요.」与 누비 v21 同句重复，改为说明卡片本身 */ });
   /* 12/06 用户「二维码要做」→「可以，你试试」：QR 只装画这张卡需要的几样数据（卡面、5 个身体比例、日期、编号、名字），观众手机打开公开页「UFLO 오늘의 몸 카드」重画同一张卡的静止状态（正背面，可长按存图）。
      不含 cm/kg、不存任何服务器；只是把卡带走，不是手机控制或配对（该方案已取消）。页面需用户在 claude.ai 设为公开链接。 */
   function cardQR() { const box = s8.querySelector('.cq .box'); if (!box || typeof qrcode !== 'function') return;
