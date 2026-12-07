@@ -2898,8 +2898,8 @@ function kiosk(i, p, now) {
   const ready = [false, true, P.sexChosen, genDone && genT() > 6.4, true, G.open > .9, true, false][i] && t > 1.2 && settled && i < maxI;
   $('#next').classList.toggle('on', !!ready && !dragging);
   { /* 点哪里提示：03 选体型、04 按住、06 拉拉链、08 写名字；页面停稳 3 秒且 3 秒没人碰才出现 */
-    const tg = !settled || dragging || INTRO.on ? null : i === 2 && !P.sexChosen ? ['#sexsel', '여기를 눌러 주세요'] : i === 3 && !genDone && !holding ? ['#ring', '꾹 눌러 주세요'] : i === 5 && G.open < .9 && H.zip && H.zip.classList.contains('on') ? [H.zip, '아래로 끌어 주세요'] : i === 7 && !document.querySelector('#card').classList.contains('named') ? ['#cname', '이름을 적어 주세요'] : i === 7 && CARD.st >= 2 && !CARD.seenBack && !CARD.busy ? ['#card', '눌러서 뒤집어 보세요'] : null;   /* 12/07 用户「卡片那里第一张卡片的时候，也提醒一下是可以翻面的」：还没翻过面时，卡片中央出提示 */
-    const th = $('#tapHint'), show = tg && t > 3 && now - lastAct > 3000;   /* 12/07 用户：3 秒没操作就出现 */
+    const tg = !settled || dragging || INTRO.on ? null : i === 2 && !P.sexChosen ? ['#sexsel', '여기를 눌러 주세요'] : i === 3 && !genDone && !holding ? ['#ring', '꾹 눌러 주세요'] : i === 5 && G.open < .9 && H.zip && H.zip.classList.contains('on') ? [H.zip, '아래로 끌어 주세요'] : i === 7 && !document.querySelector('#card').classList.contains('named') ? ['#cname', '이름을 적어 주세요'] : i === 7 && CARD.st >= 2 && !CARD.seenBack && !CARD.busy ? ['#card', '눌러서 뒤집어 보세요', 1500] : null;   /* 12/07 用户「卡片那里第一张卡片的时候，也提醒一下是可以翻面的」：还没翻过面时，卡片中央出提示 */
+    const th = $('#tapHint'), hd = tg && tg[2] || 3000, show = tg && t > hd / 1000 && now - lastAct > hd;   /* 12/07 用户：卡片翻面提示 1.5 s，其余 3 s */   /* 12/07 用户：3 秒没操作就出现 */
     if (show) { const el = typeof tg[0] === 'string' ? document.querySelector(tg[0]) : tg[0];
       if (el) { const r = el.getBoundingClientRect(), d = device.getBoundingClientRect(), k = scale(); th.style.left = ((r.left + r.width / 2 - d.left) / k).toFixed(0) + 'px'; th.style.top = ((r.top + r.height / 2 - d.top) / k).toFixed(0) + 'px';
         const lb = tr(tg[1]); if (th.lastChild.textContent !== lb) th.lastChild.textContent = lb; } }
