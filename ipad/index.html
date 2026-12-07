@@ -2897,9 +2897,9 @@ function kiosk(i, p, now) {
   $('#nav').style.opacity = $('#mark').style.opacity = $('#ymark').style.opacity = i === 0 && !INTRO.nav ? 0 : 1; $('#nav').style.pointerEvents = i === 0 || INTRO.on ? 'none' : ''; $('#ymark').style.pointerEvents = i === 0 || INTRO.on ? 'none' : '';
   const ready = [false, true, P.sexChosen, genDone && genT() > 6.4, true, G.open > .9, true, false][i] && t > 1.2 && settled && i < maxI;
   $('#next').classList.toggle('on', !!ready && !dragging);
-  { /* 点哪里提示：03 选体型、04 按住、06 拉拉链、08 写名字；页面停稳 5 秒且 5 秒没人碰才出现 */
+  { /* 点哪里提示：03 选体型、04 按住、06 拉拉链、08 写名字；页面停稳 3 秒且 3 秒没人碰才出现 */
     const tg = !settled || dragging || INTRO.on ? null : i === 2 && !P.sexChosen ? ['#sexsel', '여기를 눌러 주세요'] : i === 3 && !genDone && !holding ? ['#ring', '꾹 눌러 주세요'] : i === 5 && G.open < .9 && H.zip && H.zip.classList.contains('on') ? [H.zip, '아래로 끌어 주세요'] : i === 7 && !document.querySelector('#card').classList.contains('named') ? ['#cname', '이름을 적어 주세요'] : null;
-    const th = $('#tapHint'), show = tg && t > 5 && now - lastAct > 5000;
+    const th = $('#tapHint'), show = tg && t > 3 && now - lastAct > 3000;   /* 12/07 用户：3 秒没操作就出现 */
     if (show) { const el = typeof tg[0] === 'string' ? document.querySelector(tg[0]) : tg[0];
       if (el) { const r = el.getBoundingClientRect(), d = device.getBoundingClientRect(), k = scale(); th.style.left = ((r.left + r.width / 2 - d.left) / k).toFixed(0) + 'px'; th.style.top = ((r.top + r.height / 2 - d.top) / k).toFixed(0) + 'px';
         const lb = tr(tg[1]); if (th.lastChild.textContent !== lb) th.lastChild.textContent = lb; } }
