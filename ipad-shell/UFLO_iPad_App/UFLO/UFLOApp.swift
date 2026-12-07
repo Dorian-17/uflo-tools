@@ -1,4 +1,4 @@
-// UFLO iPad 전시 앱 · 네이티브 껍데기 (2026-12-07 v3)
+// UFLO iPad 전시 앱 · 네이티브 껍데기 (2026-12-07 v4)
 // 상태 표시줄 숨김, 홈 인디케이터 자동 숨김, 화면 꺼짐 방지, 소리 항상 재생.
 // 내용은 https://dorian-17.github.io/uflo-tools/ipad/ 를 그대로 쓴다 (오프라인 캐시 포함).
 
@@ -20,6 +20,7 @@ struct UFLOApp: App {
                 .ignoresSafeArea()
                 .statusBarHidden(true)
                 .persistentSystemOverlays(.hidden)
+                .defersSystemGestures(on: .all)   // 가장자리 스와이프(홈·제어 센터·알림)를 한 번에 안 먹게: 두 번 밀어야 반응
                 .background(Color(white: 0.9).ignoresSafeArea())
                 .onAppear { UIApplication.shared.isIdleTimerDisabled = true }   // 화면 꺼짐 방지
         }
