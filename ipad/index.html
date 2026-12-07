@@ -2560,9 +2560,10 @@ Object.keys(H).forEach(key => { const e = H[key];
   e.addEventListener('pointermove', moveDrag); e.addEventListener('pointerup', endDrag); e.addEventListener('pointercancel', endDrag); });
 const lock = $('#lock');
 const devXY = ev => { const r = device.getBoundingClientRect(), k = scale(); return [(ev.clientX - r.left) / k, (ev.clientY - r.top) / k]; };
+const NO_TAP02 = true;   /* 12/07 用户「第一幕，手指不能点击，就按照顺序播放」：02 不再响应点人物，四个人按顺序轮播 */
 /* 02 B 方案：点一个人，直接聚焦到他（移动超过 10px 算滑动，不算点） */
 let luDown = null; document.addEventListener('pointerdown', ev => { luDown = devXY(ev); }, true);
-document.addEventListener('pointerup', ev => { if (!OL || !luDown || Math.round(scroller.scrollTop / 1032) !== 1) return; const [x, y] = devXY(ev), d = Math.hypot(x - luDown[0], y - luDown[1]); luDown = null; if (d > 10 || y < 470 || y > 950) return;
+document.addEventListener('pointerup', ev => { if (NO_TAP02) return; if (!OL || !luDown || Math.round(scroller.scrollTop / 1032) !== 1) return; const [x, y] = devXY(ev), d = Math.hypot(x - luDown[0], y - luDown[1]); luDown = null; if (d > 10 || y < 470 || y > 950) return;
   const X = luLayout(), k = LU.kk; let hit = -1; OL.forEach((sc, j) => { const c = LU.cl[j]; if (x >= X[j] + c[0] * k && x <= X[j] + c[1] * k) hit = j; });
   if (hit >= 0 && hit !== scIdx % OL.length) { scPrev = scIdx; scIdx = hit; clock = 0; scT = 0; } }, true);
 lock.addEventListener('pointerdown', ev => { const [x, y] = devXY(ev); let key = null;
