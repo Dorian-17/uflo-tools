@@ -1,5 +1,6 @@
 /**
- * UFLO 展期自动统计｜Google Apps Script（绑定在表格「UFLO_展期统计_2026」上）
+ * UFLO 展期自动统计｜Google Apps Script v2（绑定在表格「UFLO_iPad_体验记录_2026」上）
+ * v2（12/08）：外部字段一律按纯文本写入（防公式注入），每次最多 200 条、每个字段最多 500 字。
  * 2026-12-07 Dorian「我想要的是自动化的统计」「很多人没有完全按照流程……怎么算」
  *
  * 三个来源发到同一个网址：
@@ -36,14 +37,18 @@ function doPost(e) {
     const seen = new Set(last > 1 ? sh.getRange(2, 3, last - 1, 1).getValues().map(r => String(r[0])) : []);
     const now = new Date();
     const rows = [];
+    // 12/08 Codex 审查：匿名请求的字段一律当纯文本写入，防止以 = + - @ 开头的内容被表格当公式执行；限制条数和长度
+    const T = x => { let s = (x === undefined || x === null) ? '' : String(x); if (s.length > 500) s = s.slice(0, 500); return /^[=+\-@\t\r]/.test(s) ? "'" + s : s; };
+    if (events.length > 200) events.length = 200;
     events.forEach(v => {
-      if (!v || !v.id || seen.has(String(v.id))) return;
-      seen.add(String(v.id));
+      if (!v || typeof v !== 'object' || !v.id || seen.has(T(v.id))) return;
+      seen.add(T(v.id));
       const known = ['id', 'sid', 'time', 'date', 'phase', 'event', 'step', 'card', 'lang'];
       const extra = {};
       Object.keys(v).forEach(k => { if (known.indexOf(k) < 0 && k !== 'nm' && k !== 'name') extra[k] = v[k]; });   // 名字一律不存
-      rows.push([now, device, v.id, v.sid || '', v.time || '', v.date || '', v.phase || '', v.event || '',
-                 v.step === undefined ? '' : v.step, v.card || '', v.lang || '', Object.keys(extra).length ? JSON.stringify(extra) : '']);
+      const step = typeof v.step === 'number' && isFinite(v.step) ? v.step : T(v.step);   // 数字步骤保持数字，funnel 的公式按数字比较
+      rows.push([now, T(device), T(v.id), T(v.sid), T(v.time), T(v.date), T(v.phase), T(v.event),
+                 step, T(v.card), T(v.lang), Object.keys(extra).length ? T(JSON.stringify(extra)) : '']);
     });
     if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, HEAD.length).setValues(rows);
     return out_({ ok: true, added: rows.length });
