@@ -75,6 +75,7 @@ for f in files:
     p = OUT / f
     if p.exists():
         h.update(f.encode()); h.update(p.read_bytes())
+h.update((HERE / 'sw.tmpl.js').read_bytes())   # SW 逻辑改了也换版本号
 ver = h.hexdigest()[:8]
 sw = (HERE / 'sw.tmpl.js').read_text(encoding='utf-8').replace('__VER__', ver).replace('__FILES__', json.dumps(['./'] + files))
 (OUT / 'sw.js').write_text(sw, encoding='utf-8')
