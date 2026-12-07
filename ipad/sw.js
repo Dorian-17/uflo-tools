@@ -66,7 +66,11 @@ self.addEventListener('fetch', e => {
     }
     let hit = await c.match(req, { ignoreSearch: true, ignoreVary: true });
     if (!hit && nav) hit = await c.match(url.pathname.includes('/card/') ? 'card/index.html' : 'index.html');
-    if (hit) return req.headers.has('range') ? ranged(req, hit) : hit;
+    if (hit && req.headers.has('range')) {   /* 视频：有网直接走网络（WebKit 播放更稳），没网再用缓存切片 */
+      try { const r = await Promise.race([fetch(req), new Promise((_, no) => setTimeout(() => no(new Error('t')), 3000))]); if (r.ok || r.status === 206) return r; } catch (err) {}
+      return ranged(req, hit);
+    }
+    if (hit) return hit;
     try {
       const r = await fetch(req);
       if (r.ok && r.status === 200 && !req.headers.has('range')) c.put(req, r.clone());
