@@ -1,4 +1,4 @@
-// UFLO iPad 전시 앱 · 네이티브 껍데기 (2026-12-07 v4)
+// UFLO iPad 전시 앱 · 네이티브 껍데기 (2026-12-07 v5)
 // 상태 표시줄 숨김, 홈 인디케이터 자동 숨김, 화면 꺼짐 방지, 소리 항상 재생.
 // 내용은 https://dorian-17.github.io/uflo-tools/ipad/ 를 그대로 쓴다 (오프라인 캐시 포함).
 
@@ -22,7 +22,7 @@ struct UFLOApp: App {
                 .persistentSystemOverlays(.hidden)
                 .defersSystemGestures(on: .all)   // 가장자리 스와이프(홈·제어 센터·알림)를 한 번에 안 먹게: 두 번 밀어야 반응
                 .background(Color(white: 0.9).ignoresSafeArea())
-                .onAppear { UIApplication.shared.isIdleTimerDisabled = true }   // 화면 꺼짐 방지
+                .onAppear { UIApplication.shared.isIdleTimerDisabled = true; UIScreen.main.brightness = 1.0 }   // 화면 꺼짐 방지 + 최대 밝기
         }
     }
 }
@@ -75,6 +75,8 @@ struct UFLOWebView: UIViewRepresentable {
         // 사용법 유도 시작/종료 등으로 앱이 잠깐 비활성화됐다가 돌아오면: 오디오 세션 다시 켜고, 영상·소리 이어서 재생
         context.coordinator.token = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak web] _ in
             try? AVAudioSession.sharedInstance().setActive(true)
+            UIApplication.shared.isIdleTimerDisabled = true
+            UIScreen.main.brightness = 1.0   // 돌아올 때마다 다시 최대 밝기
             web?.evaluateJavaScript("window.keepMedia && keepMedia()", completionHandler: nil)
         }
         return web
