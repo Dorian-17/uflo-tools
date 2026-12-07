@@ -67,7 +67,7 @@ section{position:relative;height:1032px;scroll-snap-align:start;scroll-snap-stop
 section.in .reveal{opacity:1;transform:none}
 section.in .reveal.d1{transition-delay:.08s}section.in .reveal.d2{transition-delay:.16s}
 #hero{position:absolute;inset:0;overflow:hidden}
-#hero.has{background:#121212}
+#hero{background:#fafafa}#hero.has{background:#121212}#hero .c{display:none!important}   /* 12/07 用户「每次重头开始…不是直接进入首屏影像，而是一个之前的草图」：影像还没出来前，只显示和影像第一帧相同的浅白底，不再露出标题和「영상 자리」占位字 */
 #hero video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .8s var(--ease)}
 #hero.has video{opacity:1}
 #hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,255,255,.82) 0%,rgba(255,255,255,.55) 28%,rgba(255,255,255,0) 52%),linear-gradient(0deg,rgba(255,255,255,.6) 0%,rgba(255,255,255,0) 30%)}
@@ -3111,9 +3111,10 @@ const ROOM = (() => {
 { const hv = $('#hero video'); hv.addEventListener('loadeddata', () => $('#hero').classList.add('has')); hv.addEventListener('error', () => hv.remove()); }
 /* 12/05 开场影像 v4（女→男交替，37s）：每半段 13.3–17.9s 是落版，首屏文字只在落版时出现。
    影像没加载、被暂停或不能自动播放时，文字一直显示。点按 01 任意处，文字立即出现并保持 12 秒。 */
-var heroTapUntil = 0;
+var heroTapUntil = 0, HERO_WAIT = true; setTimeout(() => { HERO_WAIT = false; }, 5000);
 function heroUI(now) { const hv = document.querySelector('#hero video');
-  if (!hv || !$('#hero').classList.contains('has') || hv.paused || !hv.duration) return true;
+  if (!hv) return true;   /* 影像文件坏了：直接显示文字 */
+  if (!$('#hero').classList.contains('has') || hv.paused || !hv.duration) return !HERO_WAIT;   /* 刚载入：先等影像 5 秒，期间只有浅白底；5 秒还没播才显示文字兜底 */
   const m = hv.currentTime % (hv.duration / 2); return (m > 13.3 && m < 17.9) || now < heroTapUntil; }
 document.addEventListener('pointerdown', () => { if (chI === 0) heroTapUntil = performance.now() + 12000; }, true);
 
