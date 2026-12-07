@@ -6,14 +6,88 @@ Usage: python3 build.py
 """
 import hashlib, json, os, pathlib, re
 
+import sys
+
+# 12/07 自动统计：Apps Script 网页应用网址（部署后填入；空着就只在本机记录）
+LOG = ''
+
 HERE = pathlib.Path(__file__).resolve().parent
 OUT = HERE.parent / 'ipad'
 SRC = pathlib.Path('/home/claude/proto/work.html')
 
-html = SRC.read_text(encoding='utf-8')
+
+# ---- 12/07 自动统计（Dorian「我想要的是自动化的统计」「很多人没有到最后一步……怎么算」）----
+FUNNEL_JS = """
+/* 12/07 自动统计（Dorian「我想要的是自动化的统计」「很多人没有到最后一步……怎么算」）：
+   每一轮一个 sid；记录走到的每一页（step 1–8）、卡片阶段（card 2＝写了名字、3＝出现 QR，带卡片编号），
+   自动初始化重新载入前记 end（最深到第几页）。和原有 start/complete 走同一条上传队列（uflo-q），表那边按 id 去重。不发名字。 */
+window.UFLO_FUN = (function () {
+  let sid = '', maxI = -1;
+  const ev = (event, x) => { if (!sid) return; const k = KST();
+    const e = Object.assign({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), time: `${stDay()} ${p2(k.h)}:${p2(k.mi)}:${p2(k.s)}`,
+      date: stDay(), event, phase: stCurPh, sid, lang: typeof LANG !== 'undefined' ? LANG : '' }, x || {});
+    const L = stArr('uflo-log'); L.push(e); stSet('uflo-log', L); const Q = stArr('uflo-q'); Q.push(e); stSet('uflo-q', Q); stSync(); };
+  setInterval(() => { if (!sid) return; const sc = document.getElementById('scroller'); if (!sc) return; const i = Math.round(sc.scrollTop / 1032);
+    if (i > maxI) { for (let n = maxI + 1; n <= i; n++) ev('step', { step: n + 1 }); maxI = i; } }, 500);
+  return {
+    start() { sid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); maxI = 0; ev('step', { step: 1 }); },
+    end() { if (sid) ev('end', { step: maxI + 1 }); sid = ''; },
+    card(n, tok) { ev('card', { step: n, card: tok ? String(tok).substr(18, 4) : '' }); } };
+})();"""
+
+CARD_JS = """<script data-uflo="funnel">
+/* 12/07 自动统计：手机打开卡片页时记一次 scan（卡片编号、卡片日期、语言；不发名字）。同一部手机同一张卡只记一次。 */
+window.UFLO_SCAN = function (D, EN) { try {
+  const U = document.documentElement.dataset.log; if (!U || !D || document.body.classList.contains('nodata')) return;
+  const key = 'uflo-scan-' + location.hash; if (localStorage.getItem(key)) return; localStorage.setItem(key, '1');
+  const d = new Date(Date.now() + 9 * 3600e3), p = n => String(n).padStart(2, '0'), day = `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())}`;
+  const W = { '2026-12-07': [10, 20], '2026-12-08': [10, 20], '2026-12-09': [10, 20], '2026-12-10': [10, 20], '2026-12-11': [10, 20], '2026-12-12': [10, 18] }[day];
+  const h = d.getUTCHours(), ph = W && h >= W[0] && h < W[1] ? 'expo' : 'test';
+  const e = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), time: `${day} ${p(h)}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())}`, date: day, phase: ph, event: 'scan', card: D.no, cardDate: D.dt, lang: EN ? 'en' : 'ko' };
+  fetch(U, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ device: 'card', events: [e] }) }).catch(() => {});
+} catch (e) {} };
+</script>
+</body>"""
+
+def add_log_attr(h):
+    h = re.sub(r' data-log="[^"]*"', '', h, count=1)
+    return re.sub(r'<html lang="ko"', f'<html lang="ko" data-log="{LOG}"', h, count=1)
+
+def funnel(h):
+    h = add_log_attr(h)
+    a = "const LOG_URL = new URLSearchParams(location.search).get('log') || '';"
+    if a in h:
+        h = h.replace(a, "const LOG_URL = new URLSearchParams(location.search).get('log') || document.documentElement.dataset.log || '';")
+    if 'UFLO_FUN' not in h:
+        def r(x, y):
+            nonlocal h
+            assert h.count(x) == 1, (x[:50], h.count(x))
+            h = h.replace(x, y)
+        r("setInterval(stSync, 30000); addEventListener('online', stSync); setTimeout(stSync, 3000);",
+          "setInterval(stSync, 30000); addEventListener('online', stSync); setTimeout(stSync, 3000);" + FUNNEL_JS)
+        r("stDone = false; stBump(); }", "stDone = false; stBump(); window.UFLO_FUN && UFLO_FUN.start(); }")
+        r("function restart() { ", "function restart() { window.UFLO_FUN && UFLO_FUN.end(); ")
+        r("CARD.st = 2;", "CARD.st = 2; window.UFLO_FUN && UFLO_FUN.card(2);")
+        r("CARD.st = 3;", "CARD.st = 3; setTimeout(() => window.UFLO_FUN && UFLO_FUN.card(3, CARD.qr), 0);")
+    return h
+
+def card_funnel(h):
+    h = add_log_attr(h)
+    a = "let D = parse(location.hash.slice(1));"
+    if 'UFLO_SCAN' not in h:
+        assert h.count(a) == 1
+        h = h.replace(a, a + " addEventListener('load', () => window.UFLO_SCAN && UFLO_SCAN(D, EN));")
+    if 'data-uflo="funnel"' not in h:
+        assert h.count('</body>') == 1
+        h = h.replace('</body>', CARD_JS)
+    return h
+
+POST_ONLY = '--post' in sys.argv   # 只给已打好的 ipad/ 加统计、重算 sw.js（没有原型源文件时用）
+html = (OUT / 'index.html').read_text(encoding='utf-8') if POST_ONLY else SRC.read_text(encoding='utf-8')
 
 def rep(a, b):
     global html
+    if POST_ONLY: return   # 已打好的包里这些都改过了
     assert html.count(a) == 1, (a[:60], html.count(a))
     html = html.replace(a, b)
 
@@ -51,10 +125,13 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 </body>"""
-assert html.count('</body>') == 1
-html = html.replace('</body>', SW_JS)
-
+if not POST_ONLY:
+    assert html.count('</body>') == 1
+    html = html.replace('</body>', SW_JS)
+html = funnel(html)   # 12/07 自动统计
 (OUT / 'index.html').write_text(html, encoding='utf-8')
+_cp = OUT / 'card' / 'index.html'
+_cp.write_text(card_funnel(_cp.read_text(encoding='utf-8')), encoding='utf-8')
 
 # 4. manifest
 (OUT / 'manifest.webmanifest').write_text(json.dumps({
