@@ -188,7 +188,8 @@ html,body{touch-action:manipulation;overscroll-behavior:none}
 #rot{display:none}@media (orientation:portrait){.kiosk #rot{display:flex;position:fixed;inset:0;z-index:99;background:#e6e6e6;color:#121212;align-items:center;justify-content:center;font:500 28px/1.5 var(--f-kr);letter-spacing:-.02em}}   /* 12/07 竖着拿时提示转横 */
 #lock{position:absolute;left:380px;top:130px;width:616px;height:880px;z-index:4;touch-action:none;display:none}
 #spin{position:absolute;left:420px;top:130px;width:536px;height:860px;z-index:3;touch-action:pan-y;display:none;cursor:grab}   /* 12/06 06 手指左右拖动＝转动样本（竖向滑动仍交给翻页） */
-#next{position:absolute;left:50%;bottom:14px;width:72px;height:52px;margin-left:-36px;z-index:7;border:0;background:none;padding:0;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .5s var(--ease)}
+#next{position:absolute;left:50%;bottom:30px;height:56px;padding:0 26px 0 30px;transform:translateX(-50%);z-index:7;border:0;border-radius:28px;background:var(--ink);color:#fff;font:600 18px var(--f-kr);letter-spacing:-.01em;display:flex;align-items:center;gap:8px;box-shadow:0 10px 24px rgba(18,18,18,.18);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .5s var(--ease)}#next .nx{width:16px;height:16px;animation:nxB 1.6s var(--ease) infinite}@keyframes nxB{0%,100%{transform:translateY(-1px)}50%{transform:translateY(3px)}}   /* 12/07 用户「很多体验者不知道是往下面翻页」：把只有箭头的翻页提示改成写着「다음」的黑色按钮 */
+#tapHint{position:absolute;left:0;top:0;width:0;height:0;z-index:9;pointer-events:none;opacity:0;transition:opacity .5s var(--ease)}#tapHint.on{opacity:1}#tapHint i{position:absolute;left:-36px;top:-36px;width:72px;height:72px;border-radius:50%;border:2px solid var(--ink);opacity:0;animation:tapR 2s var(--ease) infinite}#tapHint i+i{animation-delay:1s}@keyframes tapR{0%{transform:scale(.45);opacity:.55}100%{transform:scale(1.35);opacity:0}}#tapHint span{position:absolute;left:0;top:52px;transform:translateX(-50%);white-space:nowrap;font:600 15px var(--f-kr);color:#fff;background:var(--ink);padding:7px 14px;border-radius:16px}   /* 12/07 同上「不知道点哪儿」：需要动手的页，5 秒没操作就在要点的地方出现波纹和一句提示 */
 #next.on{opacity:1;pointer-events:auto}
 #next .down{bottom:8px;height:40px}#next .down i{height:28px}
 #nav button.lock{opacity:.28;pointer-events:none}
@@ -621,7 +622,8 @@ html[data-thk=b] #card.cv12 .fa::after,html[data-thk=b] #card.cv12 .fb::after{bo
   <div id="spin"></div>
   <div id="lock"></div>
   <div id="handles"></div>
-  <button id="next" aria-label="다음"><div class="down" aria-hidden="true"><i></i><b></b></div></button>
+  <button id="next" aria-label="다음"><span>다음</span><svg class="nx" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5.5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <div id="tapHint" aria-hidden="true"><i></i><i></i><span></span></div>
   <div id="about" class="sheet" role="dialog" aria-modal="true" aria-labelledby="aboutT"><div class="box"><div class="lk" aria-hidden="true"></div><p class="en">FIND YOUR OWN FIT</p><p class="t" id="aboutT">입어 보기 전에,<br>내 몸에서 먼저 움직여 봐요.</p><p class="b">UFLO는 내 몸에 맞춘 디지털 몸으로<br>옷을 먼저 입어 보는 가상 피팅 서비스예요.</p><ol class="st"><li><i>IPAD</i><b>내 몸으로 입어 보기</b><span>나와 닮은 몸을 만들고, 생활 속 장면에서 옷을 봐요.</span></li><li><i>MIRROR</i><b>내 움직임으로 입어 보기</b><span>거울 앞에 서서 직접 움직이며 옷이 달라지는 걸 봐요.</span></li></ol><div class="qr"><b class="co">UFLO <em>×</em> HONGIK</b><span>오늘은 홍익대학교 과잠을 입어 봐요.</span></div><button class="x" id="aboutX">계속하기</button></div></div>
   <div id="pin" class="sheet" role="dialog" aria-modal="true" aria-labelledby="pinT"><div class="box"><p class="t" id="pinT">운영 메뉴</p><p class="s" id="pinS">스태프 비밀번호 4자리를 눌러 주세요.</p><div class="dots"><i></i><i></i><i></i><i></i></div><div class="pad"><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button><button data-k="x">닫기</button><button>0</button><button data-k="b">지우기</button></div></div></div>
   <div id="staff" class="sheet" role="dialog" aria-modal="true" aria-labelledby="staffT"><div class="box"><p class="t" id="staffT">운영 메뉴</p><p class="s">스태프 전용 · 60초 동안 아무것도 누르지 않으면 닫혀요.</p>
@@ -1174,7 +1176,8 @@ const EN = {   /* 12/07 按 claude/ipad-nubi-en-align-v1.md §2（用户「英�
   /* 状态栏 */
   '지금': 'Now', '몸': 'Body', '맞춤': 'Set', '아직': 'Not yet', '만드는 중': 'Building', '완성': 'Done', '조정함': 'Adjusted', '그대로': 'Unchanged', '도착': 'Arrived',
   /* dock、面板 */
-  '다음': 'Next', 'UFLO 소개': 'About UFLO', '서비스 소개': 'About', '내 몸 만들기': 'My body', '키·몸무게': 'Height · Weight', '생성': 'Build', '조정': 'Adjust', '카드': 'Card',
+  '다음': 'Next',
+'여기를 눌러 주세요': 'Tap here', '꾹 눌러 주세요': 'Press and hold', '아래로 끌어 주세요': 'Drag down', '이름을 적어 주세요': 'Type your name', 'UFLO 소개': 'About UFLO', '서비스 소개': 'About', '내 몸 만들기': 'My body', '키·몸무게': 'Height · Weight', '생성': 'Build', '조정': 'Adjust', '카드': 'Card',
   '입어 보기 전에, 내 몸에서 먼저 움직여 봐요.': 'Before you try it on, move in it on your own body first.',
   'UFLO는 내 몸에 맞춘 디지털 몸으로<br>옷을 먼저 입어 보는 가상 피팅 서비스예요.': 'UFLO is a virtual fitting service:<br>try clothes on a digital body set to yours, first.',
   '내 몸 맞추기': 'Set up your body', '체형과 키·몸무게로 나와 닮은 몸을 만들어요.': 'Build a body like yours from body type, height and weight.',
@@ -1223,7 +1226,7 @@ const EN = {   /* 12/07 按 claude/ipad-nubi-en-align-v1.md §2（用户「英�
 };
 const tr = s => (LANG === 'en' && typeof s === 'string' && EN[s] !== undefined) ? EN[s] : s;
 /* 静态文字：按元素整段（含 <br>）换；原文存在 data-ko，切回韩文时还原 */
-const I18N_SEL = '#cardCtl,#cflip,#cqrb,#cgo,#cqt,#s2 .t,#s2 .b,#s3t,#s3b,#sexsel button,#ht>span,#wt>span,#s4t,#s4b,#s5 .t,#s5 .b,#s6t,#s6b,#s6pre,#gsel button,#s7 .t,#s7 .b,#trysel button,#fbn,.sz>span,.szn,#s8 .t,#s8 .b,#s8 .go55,#aboutT,#about .b,#about .qr i,#about .qr span,#about .st b,#about .st span,#aboutX,#idle .t,#idle .b,#idleReset,#idleGo';
+const I18N_SEL = '#cardCtl,#cflip,#cqrb,#cgo,#cqt,#s2 .t,#s2 .b,#s3t,#s3b,#sexsel button,#ht>span,#wt>span,#s4t,#s4b,#s5 .t,#s5 .b,#s6t,#s6b,#s6pre,#gsel button,#s7 .t,#s7 .b,#trysel button,#fbn,.sz>span,.szn,#s8 .t,#s8 .b,#s8 .go55,#aboutT,#about .b,#about .qr i,#about .qr span,#about .st b,#about .st span,#aboutX,#idle .t,#idle .b,#idleReset,#idleGo,#next span';
 const I18N_ARIA = '#sexsel,#gsel,#trysel,#htr,#wtr,#next,#ring,#ymark,#nav button';
 function applyLang() {
   document.querySelectorAll(I18N_SEL).forEach(el => { if (el.dataset.ko === undefined) el.dataset.ko = el.innerHTML.trim(); const k = el.dataset.ko; el.innerHTML = LANG === 'en' && EN[k] !== undefined ? EN[k] : k; });
@@ -2894,6 +2897,13 @@ function kiosk(i, p, now) {
   $('#nav').style.opacity = $('#mark').style.opacity = $('#ymark').style.opacity = i === 0 && !INTRO.nav ? 0 : 1; $('#nav').style.pointerEvents = i === 0 || INTRO.on ? 'none' : ''; $('#ymark').style.pointerEvents = i === 0 || INTRO.on ? 'none' : '';
   const ready = [false, true, P.sexChosen, genDone && genT() > 6.4, true, G.open > .9, true, false][i] && t > 1.2 && settled && i < maxI;
   $('#next').classList.toggle('on', !!ready && !dragging);
+  { /* 点哪里提示：03 选体型、04 按住、06 拉拉链、08 写名字；页面停稳 5 秒且 5 秒没人碰才出现 */
+    const tg = !settled || dragging || INTRO.on ? null : i === 2 && !P.sexChosen ? ['#sexsel', '여기를 눌러 주세요'] : i === 3 && !genDone && !holding ? ['#ring', '꾹 눌러 주세요'] : i === 5 && G.open < .9 && H.zip && H.zip.classList.contains('on') ? [H.zip, '아래로 끌어 주세요'] : i === 7 && !document.querySelector('#card').classList.contains('named') ? ['#cname', '이름을 적어 주세요'] : null;
+    const th = $('#tapHint'), show = tg && t > 5 && now - lastAct > 5000;
+    if (show) { const el = typeof tg[0] === 'string' ? document.querySelector(tg[0]) : tg[0];
+      if (el) { const r = el.getBoundingClientRect(), d = device.getBoundingClientRect(), k = scale(); th.style.left = ((r.left + r.width / 2 - d.left) / k).toFixed(0) + 'px'; th.style.top = ((r.top + r.height / 2 - d.top) / k).toFixed(0) + 'px';
+        const lb = tr(tg[1]); if (th.lastChild.textContent !== lb) th.lastChild.textContent = lb; } }
+    th.classList.toggle('on', !!show); }
   /* 12/07 用户「第一幕播完一遍自动往下面走」：02 四个人轮完一圈（回到第一个人）、누비 说完话，自动翻到 03；观众自己先点「다음」也照常 */
   if (i === 1 && settled && OL && !INTRO.on) { const L = OL.length; AUTO02.seen.add(scIdx % L);
     if (AUTO02.prev === L - 1 && scIdx % L === 0 && AUTO02.seen.size >= L) AUTO02.wrap = true;
