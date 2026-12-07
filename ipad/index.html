@@ -2620,6 +2620,8 @@ function gate() {
   navBtns.forEach((b, k) => { const lk = GRP[k].secs[0] > m; b.classList.toggle('lock', lk); b.setAttribute('aria-disabled', lk); });
 }
 const atEnd = () => scroller.scrollTop >= scroller.scrollHeight - scroller.clientHeight - 2;
+/* 12/07 用户「首屏锁定，不然可以通过滑动，直接跳过lubi到第一幕」：展览模式下首屏不能滑，只能点「체험 시작하기」；누비 开场结束时（introTick）才放开滑动 */
+{ const lkQ = new URLSearchParams(location.search).get('lock'); if (!(lkQ === '0' || (lkQ !== '1' && !EXHIBIT))) scroller.style.overflowY = 'hidden'; }
 scroller.addEventListener('wheel', e => { if (e.deltaY > 0 && maxI < 7 && atEnd()) hintT = performance.now(); }, { passive: true });
 let ty0 = null; scroller.addEventListener('touchstart', e => ty0 = e.touches[0].clientY, { passive: true });
 scroller.addEventListener('touchmove', e => { if (ty0 !== null && ty0 - e.touches[0].clientY > 40 && maxI < 7 && atEnd()) { hintT = performance.now(); ty0 = null; } }, { passive: true });
