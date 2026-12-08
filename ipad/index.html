@@ -1214,6 +1214,7 @@ const EN = {   /* 12/07 按 claude/ipad-nubi-en-align-v1.md §2（用户「英�
   '옆으로 밀어 보세요. 제자리에서 한 바퀴 돌아요.': 'Try swiping sideways. It turns a full circle in place.',
   '오늘 갈 곳을 골라 보세요.': 'Pick where you’re going today.',
   '휴대폰으로 가져가세요. 저는 여기서 기다릴게요.': 'Take it with you on your phone. I’ll wait here.',
+  '아, 가기 전에 옆 노트에 도장도 꾹 찍어 주세요.': 'Oh, before you go, leave a stamp in the notebook next to me.',
   '입어 보기 전에,<br>내 몸에서 먼저 움직여 봐요.': 'Before you try it on,<br>move in it on your own body first.', '내 몸으로 입어 보기': 'Try it on your body', '나와 닮은 몸을 만들고, 생활 속 장면에서 옷을 봐요.': 'Build a body like yours and see the clothes in everyday scenes.', '내 움직임으로 입어 보기': 'Try it with your moves', '거울 앞에 서서 직접 움직이며 옷이 달라지는 걸 봐요.': 'Stand at the mirror and watch the clothes change as you move.', '오늘은 홍익대학교 과잠을 입어 봐요.': 'Today you’re trying on the Hongik University varsity jacket.',   /* 12/07 服务介绍卡片 */
   '마음에 드는 앞면을 골라 보세요.': 'Pick the front you like.', '오늘 맞춘 몸으로 만든 카드예요.': 'A card made from the body you shaped today.',   /* 12/07 iPad 总查 */
   '가운데 빈 자리는 오늘 맞춘 몸 모양이에요.': 'The empty space in the middle is the body shape you set today.',
@@ -2254,7 +2255,7 @@ let koVoice = null; const loadV = () => { const v = speechSynthesis.getVoices();
 if ('speechSynthesis' in window) { loadV(); speechSynthesis.onvoiceschanged = loadV; }
 /* 와이的声音（12/04 用户：「还是要加入声音（声音用这个平台）」＝ElevenLabs）：每句台词一条录音 media/voice/vNN.mp3，
    在「체험 시작하기」那一下解锁 iPad 的音频，之后全部用 WebAudio 播放；缺文件就静音，不用浏览器合成语音。 */
-const VO = {"안녕하세요, 저는 누비예요.": "v01", "UFLO 피팅룸에 오신 걸 환영합니다.": "v02", "디지털 몸을 만들고, 옷을 입어 볼 거예요.": "v03", "저를 따라오세요.": "v04", "우리가 움직이면, 옷도 따라 움직여요.": "v05", "더 비슷한 쪽을 골라 주세요.": "v06", "이제 몸을 만들어 볼게요.": "v06a", "키와 몸무게도 알려 주세요.": "v07a", "성큼 걸으면, 바지가 무릎에 걸려요.": "v05a", "앉아서 손을 뻗으면, 옷 뒤가 들려요.": "v05b", "허리를 숙이면, 등 쪽 길이가 모자라요.": "v05c", "팔을 올리면, 겨드랑이가 옷을 끌어올려요.": "v05d", "매일 하는 동작이에요. 옷을 같이 봐요.": "v05e", "먼저 체형을 골라 주세요.": "v07", "발밑에 있는 Y를 꾹 눌러 주세요. 저 말고요.": "v09", "아직이에요. 발밑에 있는 Y요.": "v10", "꾹, 조금만 더요.": "v11", "만들고 있어요. 잠시만요.": "v12", "다 됐어요.": "v13a", "나머지는 직접 맞춰 주세요.": "v13b", "맡겨 두신 옷, 가져왔어요.": "v16", "어때요? 움직이면 또 달라져요.": "v19", "옆으로 밀어 보세요. 제자리에서 한 바퀴 돌아요.": "v19r", "휴대폰으로 가져가세요. 저는 여기서 기다릴게요.": "v21", "팔을 올리면 밑단이 따라 올라가요.": "v19b", "가만히 서 있으면 옷이 제 모양대로 떨어져요.": "v20a", "걸으면 옷자락이 따라와요.": "v20b", "앉으면 옷이 허리와 무릎에서 접혀요.": "v20c", "마음에 드는 앞면을 골라 보세요.": "v21b", "가운데 빈 자리는 오늘 맞춘 몸 모양이에요.": "v21c", "팔을 올리면 옷의 여유가 물결처럼 퍼져요.": "v21d"};
+const VO = {"안녕하세요, 저는 누비예요.": "v01", "UFLO 피팅룸에 오신 걸 환영합니다.": "v02", "디지털 몸을 만들고, 옷을 입어 볼 거예요.": "v03", "저를 따라오세요.": "v04", "우리가 움직이면, 옷도 따라 움직여요.": "v05", "더 비슷한 쪽을 골라 주세요.": "v06", "이제 몸을 만들어 볼게요.": "v06a", "키와 몸무게도 알려 주세요.": "v07a", "성큼 걸으면, 바지가 무릎에 걸려요.": "v05a", "앉아서 손을 뻗으면, 옷 뒤가 들려요.": "v05b", "허리를 숙이면, 등 쪽 길이가 모자라요.": "v05c", "팔을 올리면, 겨드랑이가 옷을 끌어올려요.": "v05d", "매일 하는 동작이에요. 옷을 같이 봐요.": "v05e", "먼저 체형을 골라 주세요.": "v07", "발밑에 있는 Y를 꾹 눌러 주세요. 저 말고요.": "v09", "아직이에요. 발밑에 있는 Y요.": "v10", "꾹, 조금만 더요.": "v11", "만들고 있어요. 잠시만요.": "v12", "다 됐어요.": "v13a", "나머지는 직접 맞춰 주세요.": "v13b", "맡겨 두신 옷, 가져왔어요.": "v16", "어때요? 움직이면 또 달라져요.": "v19", "옆으로 밀어 보세요. 제자리에서 한 바퀴 돌아요.": "v19r", "휴대폰으로 가져가세요. 저는 여기서 기다릴게요.": "v21", "팔을 올리면 밑단이 따라 올라가요.": "v19b", "가만히 서 있으면 옷이 제 모양대로 떨어져요.": "v20a", "걸으면 옷자락이 따라와요.": "v20b", "앉으면 옷이 허리와 무릎에서 접혀요.": "v20c", "마음에 드는 앞면을 골라 보세요.": "v21b", "가운데 빈 자리는 오늘 맞춘 몸 모양이에요.": "v21c", "팔을 올리면 옷의 여유가 물결처럼 퍼져요.": "v21d", "아, 가기 전에 옆 노트에 도장도 꾹 찍어 주세요.": "v21e"};
 let voCtx = null, voBuf = {}, voSrc = null, voGain = null, voRaw = {};
 /* 12/06 录音交接 v1：页面加载时先把 mp3 取回来（只取字节），在「체험 시작하기」解锁时再解码，开场第一句不会因为下载慢而晚到 */
 function VOALL() { return [...Object.values(VO), ...(LANG === 'en' ? [] : ['o05a', 'o05b', 'o05c', 'o05d'])]; }   /* 拟声词（ONO02）不进 VO 表 */
@@ -2266,7 +2267,7 @@ function voUnlock() { try { if (navigator.audioSession) navigator.audioSession.t
 /* 12/06 用户「哪些需要录音，哪些不需要要注意区分，不然怕过于吵闹，因为本来已经有字了」：06–08 只给关键时刻配音（见项目文档 ipad-nubi-script-06-08-v2）。
    拖动中的反馈、纠错提示、和界面说明重复的句子只出字幕（不在 VO 表里）；举手和三个场景句每位观众只说第一次，之后再触发只出字幕（重新开始＝刷新页面，自动清空）。 */
 const ROLLED = /^F[123]_(st00|rt\d\d|wk\d\d)$|^F2_(st01|ra0\d|sd0\d)$/;   /* 12/07 G15：F2 st01 换成卷边版 */   /* 12/07 G10 F1、F3 和 F2 举手、G11 坐下都已是卷边推袖版 */   /* 12/06 G10：只有真正卷边推袖的帧才显示「밑단과 소매는 접어 입었어요」；F2 st01/si00/ra、F1、F3 到货后加进来 */
-const VO_ONCE = new Set(['v19b', 'v20a', 'v20b', 'v20c', 'v21c', 'v21d'])   /* 12/07：卡片背面两句只说第一次，反复翻面不重复播 */, voDone = new Set();
+const VO_ONCE = new Set(['v19b', 'v20a', 'v20b', 'v20c', 'v21c', 'v21d', 'v21e'])   /* 12/07：卡片背面两句只说第一次，反复翻面不重复播 */, voDone = new Set();
 function speak(text) { const id = VO[text]; if (!id) return; if (VO_ONCE.has(id)) { if (voDone.has(id)) return; voDone.add(id); } voPlay(id); }
 function voPlay(id) {   /* 12/06 交接 v3：按编号直接播（拟声词不走字幕）；同一时间只播一句，上一句 0.12 s 淡出 */
   if (voSrc && voCtx) { const g0 = voGain, s0 = voSrc; try { s0.onended = null; g0.gain.setValueAtTime(g0.gain.value, voCtx.currentTime); g0.gain.linearRampToValueAtTime(0, voCtx.currentTime + .12); s0.stop(voCtx.currentTime + .13); } catch (e) {} voSrc = null; speaking = 0; }   /* 同一时间只播一句：上一句 0.12 s 淡出 */
@@ -2320,6 +2321,10 @@ function line4(i) {
     if (clock <= (AT02[k] || 3.6)) { CUR02 = null; return ''; }
     if (!LINE02[k] || (SAID02[k] && CUR02 !== k)) return '';   /* 12/06 交接 v2：每位人物只在第一轮说一次，之后循环到他不出声 */
     SAID02[k] = true; CUR02 = k; return LINE02[k]; }
+  /* 12/08 用户「拿到 QR 之后 누비 再说一个：请在笔记本上面盖章」「笔记本就在 iPad 的旁边，然后要录音」：v21 说完停 1 s 接这句（v21e），只说一次 */
+  if (i === 7 && CARD.st === 3) { const nw = performance.now(), tq = nw - (CARD.qrT || 0);
+    if (!CARD.stamp) { if (tq < 1500 || (speaking && tq < 9000)) { CARD.v21e = 0; return MSG[7]; } if (!CARD.v21e) CARD.v21e = nw; if (nw - CARD.v21e < 1000) return MSG[7]; CARD.stamp = true; }
+    return '아, 가기 전에 옆 노트에 도장도 꾹 찍어 주세요.'; }
   return MSG[i];
 }
 
@@ -3384,7 +3389,7 @@ const BY = (() => {
     cd.classList.add('named'); setTimeout(reveal, 950);   /* 12/05 开场改成「升起→翻开」，去掉磨砂淡出和扫光 */ CARD.st = 2; window.UFLO_FUN && UFLO_FUN.card(2); s8.classList.remove('st1'); s8.classList.add('st2'); setTxt($('#s8b'), '오른쪽에서 앞면을 골라요.<br>카드를 누르면 뒷면이 보여요.'); };
   go.addEventListener('click', take); nm.addEventListener('keydown', e => { if (e.key === 'Enter') take(); });
   $('#cflip').addEventListener('click', () => flip(!CARD.back));
-  $('#cqrb').addEventListener('click', () => { CARD.st = 3; setTimeout(() => window.UFLO_FUN && UFLO_FUN.card(3, CARD.qr), 0); s8.classList.add('st3'); setTxt($('#s8b'), '오늘 맞춘 몸으로 만든 카드예요.'); cardQR();   /* 12/07 iPad 总查：原「휴대폰으로 가져가세요.」与 누비 v21 同句重复，改为说明卡片本身 */ });
+  $('#cqrb').addEventListener('click', () => { CARD.st = 3; CARD.qrT = performance.now(); setTimeout(() => window.UFLO_FUN && UFLO_FUN.card(3, CARD.qr), 0); s8.classList.add('st3'); setTxt($('#s8b'), '오늘 맞춘 몸으로 만든 카드예요.'); cardQR();   /* 12/07 iPad 总查：原「휴대폰으로 가져가세요.」与 누비 v21 同句重复，改为说明卡片本身 */ });
   /* 12/06 用户「二维码要做」→「可以，你试试」：QR 只装画这张卡需要的几样数据（卡面、5 个身体比例、日期、编号、名字），观众手机打开公开页「UFLO 오늘의 몸 카드」重画同一张卡的静止状态（正背面，可长按存图）。
      不含 cm/kg、不存任何服务器；只是把卡带走，不是手机控制或配对（该方案已取消）。页面需用户在 claude.ai 设为公开链接。 */
   function cardQR() { const box = s8.querySelector('.cq .box'); if (!box || typeof qrcode !== 'function') return;
