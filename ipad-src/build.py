@@ -110,7 +110,16 @@ rep('<meta name="viewport" content="width=device-width,initial-scale=1">',
 SW_JS = """<script>
 /* 展览 App：注册离线缓存；运营菜单里显示「오프라인 준비」 */
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  /* 12/08 用户「把展厅 iPad 上面的先给换了」：原来只在打开 App 时查一次新版本，一直开着的 iPad 永远拿不到更新。
+     改为每 5 分钟、以及画面重新亮起时各查一次；查到新版本后由下面的 pending 逻辑在空闲时重载 */
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    const chk = () => { try { reg.update().catch(() => {}); } catch (e) {} };
+    setInterval(chk, 5 * 60 * 1000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) chk(); });
+  }).catch(() => {});
+  /* 真实触摸的时间（不受首屏把 lastAct 一直刷新的影响） */
+  let lastTouch = performance.now();
+  ['pointerdown', 'touchstart', 'keydown'].forEach(t => addEventListener(t, () => { lastTouch = performance.now(); }, { passive: true, capture: true }));
   let off = null;
   navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'count') { off = e.data; paint(); } });
   const ask = () => navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage('count');
@@ -121,7 +130,7 @@ if ('serviceWorker' in navigator) {
   const hadCtl = !!navigator.serviceWorker.controller; let pending = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { ask(); if (hadCtl) pending = true; });
   setInterval(() => { try { const sc = document.getElementById('scroller');
-    if (pending && sc && sc.scrollTop < 5 && performance.now() - lastAct > 30000 && !(typeof INTRO !== 'undefined' && INTRO.on)) location.reload(); } catch (e) {} }, 5000);
+    if (pending && sc && sc.scrollTop < 5 && performance.now() - lastTouch > 30000 && !(typeof INTRO !== 'undefined' && INTRO.on)) location.reload();   /* 12/08：原用 lastAct，首屏一直把它刷新成现在，30 秒条件永远不成立 */ } catch (e) {} }, 5000);
 }
 </script>
 </body>"""
