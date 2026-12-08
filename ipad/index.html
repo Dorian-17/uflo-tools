@@ -634,7 +634,7 @@ html[data-thk=b] #card.cv12 .fa::after,html[data-thk=b] #card.cv12 .fb::after{bo
     <div class="r" style="align-items:flex-start"><span>날짜별</span><span id="stDays" style="font-size:14px;line-height:1.7;color:var(--gray);text-align:right"></span></div>
     <div class="r"><span>소리</span><div class="seg" id="stSnd"><button data-v="1">켜기</button><button data-v="0">끄기</button></div></div>
     <div class="r"><span>조절점 시안</span><div class="seg" id="stHd"><button data-v="a">A 원형</button><button data-v="b">B 손잡이</button><button data-v="c">C 이름표</button></div></div>
-    <div class="r"><span>자동 초기화</span><div class="seg" id="stIdle"><button data-v="0">끄기</button><button data-v="30">30초</button><button data-v="45">45초</button><button data-v="60">60초</button></div></div>
+    <div class="r"><span>자동 초기화</span><div class="seg" id="stIdle"><button data-v="0">끄기</button><button data-v="15">15초</button><button data-v="20">20초</button><button data-v="30">30초</button></div></div>
     <div class="r" id="stOffR" style="display:none"><span>오프라인 준비</span><span id="stOff" style="font-size:14px;color:var(--gray)">—</span></div>
     <div class="r"><span>클라우드</span><span id="stCloud" style="font-size:14px;color:var(--gray)">—</span></div>
     <div class="row2"><button id="stFile">파일로 저장</button><button id="stWipe">기록 지우기</button></div>
@@ -2638,8 +2638,8 @@ scroller.addEventListener('touchmove', e => { if (ty0 !== null && ty0 - e.touche
 
 /* 展场：下一步提示、空闲重置、触摸保护（审查第 4、7 条） */
 /* 12/05 用户调试中：无操作弹窗默认关闭。展览现场用 ?idle=60 打开（单位：秒）。 */
-const IDLE_Q = new URLSearchParams(location.search).get('idle'); let IDLE = IDLE_Q !== null ? (+IDLE_Q ? +IDLE_Q * 1000 : Infinity) : (EXHIBIT ? (() => { try { const v = localStorage.getItem('uflo-idle'); return v === null ? 45000 : (+v ? +v * 1000 : Infinity); } catch (e) { return 45000; } })() : Infinity), IDLE2 = 10000   /* 12/07 用户「闲置两档，现在有点太久了」：45 s 提醒；12/08 用户「ipad重置时间设置为10s」：提醒后 10 s 回首页 */   /* 展览模式默认 90 s 出「계속할까요?」，再 45 s 回首页；?idle=0 关闭 */;   /* 12/05：工作人员面板可改 */
-let lastAct = performance.now(), chI = -1, chT = 0; const AUTO02 = { prev: -1, seen: new Set(), wrap: false };
+const IDLE_Q = new URLSearchParams(location.search).get('idle'); let IDLE = IDLE_Q !== null ? (+IDLE_Q ? +IDLE_Q * 1000 : Infinity) : (EXHIBIT ? (() => { try { const v = localStorage.getItem('uflo-idle2'); return v === null ? 20000 : (+v ? +v * 1000 : Infinity); } catch (e) { return 20000; } })() : Infinity), IDLE2 = 10000   /* 12/08 用户「时间可以紧一点，一般操作马上就点」：默认 20 s 提醒 + 10 s 回首页；换新键名 uflo-idle2，旧的 30/45 s 设定不再生效 */   /* 12/07 用户「闲置两档，现在有点太久了」：45 s 提醒；12/08 用户「ipad重置时间设置为10s」：提醒后 10 s 回首页 */   /* 展览模式默认 90 s 出「계속할까요?」，再 45 s 回首页；?idle=0 关闭 */;   /* 12/05：工作人员面板可改 */
+let lastAct = performance.now(), chI = -1, chT = 0, kioskI = -1; const AUTO02 = { prev: -1, seen: new Set(), wrap: false };
 /* 12/04 修：之前任何一次触摸都会先把提示框收起，导致「처음으로」点不到。提示框出现后，只有两个按钮能处理它 */
 const bump = () => { if (!$('#idle').classList.contains('on')) lastAct = performance.now(); };
 const resume = () => { lastAct = performance.now(); $('#idle').classList.remove('on'); };
@@ -2732,7 +2732,7 @@ setInterval(() => { if (performance.now() - lastAct > 60000) ['pin', 'staff'].fo
 $('#stClose').onclick = () => sheet('staff', false); $('#stReset').onclick = () => { sheet('staff', false); restart(); };
 document.querySelectorAll('#stSnd button').forEach(b => b.onclick = () => { try { voCtx = voCtx || new (window.AudioContext || window.webkitAudioContext)(); b.dataset.v === '1' ? voCtx.resume() : voCtx.suspend(); } catch (e) {} document.querySelectorAll('#stSnd button').forEach(x => x.classList.toggle('on', x === b)); });
 document.querySelectorAll('#stHd button').forEach(b => b.onclick = () => { document.documentElement.dataset.hd = b.dataset.v; lastAnno = ''; document.querySelectorAll('#stHd button').forEach(x => x.classList.toggle('on', x === b)); });   /* 12/06 조절점 시안 A／B／C */
-document.querySelectorAll('#stIdle button').forEach(b => b.onclick = () => { const v = +b.dataset.v; IDLE = v ? v * 1000 : Infinity; IDLE2 = 10000; try { localStorage.setItem('uflo-idle', String(v)); } catch (e) {}   /* 12/08：运营菜单选的时间记住，自动初始化重新载入后不再变回默认 */ lastAct = performance.now(); document.querySelectorAll('#stIdle button').forEach(x => x.classList.toggle('on', x === b)); });
+document.querySelectorAll('#stIdle button').forEach(b => b.onclick = () => { const v = +b.dataset.v; IDLE = v ? v * 1000 : Infinity; IDLE2 = 10000; try { localStorage.setItem('uflo-idle2', String(v)); } catch (e) {}   /* 12/08：运营菜单选的时间记住，自动初始化重新载入后不再变回默认 */ lastAct = performance.now(); document.querySelectorAll('#stIdle button').forEach(x => x.classList.toggle('on', x === b)); });
 /* ── 누비 인사：引擎 ── */
 const devS = () => device.getBoundingClientRect().width / 1376;
 function devPt(el) { const r = el.getBoundingClientRect(), d = device.getBoundingClientRect(), k = devS(); return [(r.left + r.width / 2 - d.left) / k, (r.top + r.height / 2 - d.top) / k]; }
@@ -2936,11 +2936,17 @@ function kiosk(i, p, now) {
   const lk = settled && i === 5 && G.open < .9 && G.fall > .95;   /* 12/04 用户：「调整身高时只在按钮处才能调，往下才是翻页」→ 03/05 只认手柄，身体区域交还给翻页；06 拉链仍整袋可拉 */
   lock.style.display = lk ? 'block' : 'none';
   { const sp = settled && i === 5 && G.open > .9 && !!(smpOn() && rtSrc(smpOn())); $('#spin').style.display = sp ? 'block' : 'none'; if (i !== 5 && SPIN.a) SPIN.a = 0; spinTick(sp, i); }
-  if (i === 1) lastAct = now;   /* 02 是自动轮播、观众只需看，不算闲置 */
-  else if (i >= 1) { const idle = now - lastAct;
-    if (idle > IDLE) $('#idle').classList.add('on');
-    if (idle > IDLE + IDLE2) { lastAct = now; restart(); } }
-  else lastAct = now;
+  /* 12/08 用户「重置有点久；没走完就停下时好像一直不重置；排队的人多，时间可以紧一点」：
+     ① 换页（含 02→03 自动翻页）算一次操作，进新页面重新计时；
+     ② 02 自动轮播只看不点，但不再无限豁免：75 s 没人碰（一轮约 45 s）照样提醒；
+     ③ 点过「체험 시작하기」后又回到首屏、没人碰：IDLE 后直接静默重载，清掉上一位的体型与卡片；
+     ④ 08 已出 QR：给扫码留时间，提醒不早于 30 s。 */
+  if (i !== kioskI) { kioskI = i; if (!$('#idle').classList.contains('on')) lastAct = now; }
+  const idle = now - lastAct;
+  if (i === 0) { if (!FLOW.started || INTRO.on) lastAct = now; else if (idle > IDLE) { lastAct = now; restart(); } }
+  else { const lim = i === 1 ? Math.max(IDLE, 75000) : i === 7 && CARD.st === 3 ? Math.max(IDLE, 30000) : IDLE;
+    if (idle > lim) $('#idle').classList.add('on');
+    if (idle > lim + IDLE2) { lastAct = now; restart(); } }
 }
 
 /* 04：按住 Y 2 秒 → 描、叠、填、落 */
