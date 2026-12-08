@@ -2616,10 +2616,10 @@ function updateMove(i, dt) {
 }
 
 /* 关键步骤不能跳过（审查第 3 条）：没生成 → 只到 04；没拉开 → 只到 06 */
-let maxI = -1, hintT = -1e9;
+let maxI = -1, hintT = -1e9; const FLOW = { started: false, r02: false };
 function gate() {
   /* 12/05 用户「这个现在流程先解除一下固定，因为我会频繁前后检查和优化」：调试期所有页面都开放，可以随意前后翻；展览前在网址加 ?lock=1 恢复按步骤解锁 */
-  const lkQ = new URLSearchParams(location.search).get('lock'), m = (lkQ === '0' || (lkQ !== '1' && !EXHIBIT)) ? 7 :   /* 展览模式默认按步骤解锁；?lock=0 全开、?lock=1 强制锁 */ !P.sexChosen ? 2 : !genDone ? 3 : G.open < .9 ? 5 : 7;
+  const lkQ = new URLSearchParams(location.search).get('lock'), m = (lkQ === '0' || (lkQ !== '1' && !EXHIBIT)) ? 7 :   /* 展览模式默认按步骤解锁；?lock=0 全开、?lock=1 强制锁 */ !FLOW.started ? 0 : !FLOW.r02 ? 1 : !P.sexChosen ? 2 :   /* 12/08 用户「各个页面进行锁定，特别是首屏……第一幕没有放完一遍是不能向下滑的」：没点开始只有 01；02 轮完一圈前只到 02 */ !genDone ? 3 : G.open < .9 ? 5 : 7;
   if (m === maxI) return; maxI = m;
   document.querySelectorAll('section').forEach((sec, k) => sec.style.display = k <= m ? '' : 'none');
   navBtns.forEach((b, k) => { const lk = GRP[k].secs[0] > m; b.classList.toggle('lock', lk); b.setAttribute('aria-disabled', lk); });
@@ -2644,7 +2644,7 @@ function restart() { window.UFLO_FUN && UFLO_FUN.end(); $('#idle').classList.rem
 document.addEventListener('dblclick', e => e.preventDefault());
 $('#idleGo').onclick = resume; $('#idleReset').onclick = restart;
 $('#next').onclick = () => go(Math.min(maxI, navI + 1));
-function begin(lang) { LANG = lang; applyLang(); voUnlock(); introStart(); stDone = false; stBump(); window.UFLO_FUN && UFLO_FUN.start(); }   /* 12/05 双语：首屏选语言，一轮内不变 */
+function begin(lang) { FLOW.started = true; LANG = lang; applyLang(); voUnlock(); introStart(); stDone = false; stBump(); window.UFLO_FUN && UFLO_FUN.start(); }   /* 12/05 双语：首屏选语言，一轮内不变 */
 $('#start').onclick = () => begin('ko'); $('#startEn').onclick = () => begin('en');
 /* ── 左上角 Y：④ 点一下＝UFLO 소개（品牌一句话＋介绍页二维码，二维码页面待建）；② 长按 3 秒＝운영 메뉴（工作人员） ── */
 const YM = $('#ymark'); $('#about .lk').innerHTML = $('#intro .lk').innerHTML;
@@ -2925,7 +2925,7 @@ function kiosk(i, p, now) {
     th.classList.toggle('on', !!show); }
   /* 12/07 用户「第一幕播完一遍自动往下面走」：02 四个人轮完一圈（回到第一个人）、누비 说完话，自动翻到 03；观众自己先点「다음」也照常 */
   if (i === 1 && settled && OL && !INTRO.on) { const L = OL.length; AUTO02.seen.add(scIdx % L);
-    if (AUTO02.prev === L - 1 && scIdx % L === 0 && AUTO02.seen.size >= L) AUTO02.wrap = true;
+    if (AUTO02.prev === L - 1 && scIdx % L === 0 && AUTO02.seen.size >= L) { AUTO02.wrap = true; FLOW.r02 = true; }
     if (AUTO02.wrap && !speaking && !dragging && maxI >= 2) { AUTO02.wrap = false; go(2); }
     AUTO02.prev = scIdx % L; } else if (i !== 1) { AUTO02.prev = -1; AUTO02.seen.clear(); AUTO02.wrap = false; }
   const lk = settled && i === 5 && G.open < .9 && G.fall > .95;   /* 12/04 用户：「调整身高时只在按钮处才能调，往下才是翻页」→ 03/05 只认手柄，身体区域交还给翻页；06 拉链仍整袋可拉 */
