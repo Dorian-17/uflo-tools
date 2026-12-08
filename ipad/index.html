@@ -2583,9 +2583,15 @@ const devXY = ev => { const r = device.getBoundingClientRect(), k = scale(); ret
 function keepMedia() { try { const hv = document.querySelector('#hero video'); if (hv && !document.hidden && hv.paused && hv.readyState >= 2) { hv.muted = true; const p = hv.play(); if (p && p.catch) p.catch(() => {}); }
   if (typeof voCtx !== 'undefined' && voCtx && voCtx.state !== 'running' && voCtx.state !== 'closed') voCtx.resume().catch(() => {}); } catch (e) {} }
 setInterval(keepMedia, 1000); ['visibilitychange', 'pageshow', 'focus'].forEach(t => addEventListener(t, () => setTimeout(keepMedia, 300))); document.addEventListener('pointerdown', keepMedia, true);
-const NO_TAP02 = true;   /* 12/07 用户「第一幕，手指不能点击，就按照顺序播放」：02 不再响应点人物，四个人按顺序轮播 */
+const NO_TAP02 = true;   /* 12/07 用户「第一幕，手指不能点击，就按照顺序播放」：02 不再响应点人物，四个人按顺序轮播。12/09 起点画面＝进入 03（见下） */
 /* 02 B 方案：点一个人，直接聚焦到他（移动超过 10px 算滑动，不算点） */
 let luDown = null; document.addEventListener('pointerdown', ev => { luDown = devXY(ev); }, true);
+/* 12/09 用户「第一幕播放的时候你点击或者是往下滑，它都可以直接就是进入下一幕」：02 停稳后点画面任意处（不算拖动）＝进入 03。
+   按下时必须已经停在 02、开场独白已结束，避免跳过独白的那一下顺带把 02 也跳过；点导航、Y、按钮和弹层不算 */
+let tap02 = null;
+document.addEventListener('pointerdown', ev => { const st = scroller.scrollTop; tap02 = Math.abs(st - 1032) < 12 && !INTRO.on && !ev.target.closest('#nav,#ymark,#next,button,a,input,.sheet,#idle,#pin,#staff') ? devXY(ev) : null; }, true);
+document.addEventListener('pointerup', ev => { const d0 = tap02; tap02 = null; if (!d0 || Math.abs(scroller.scrollTop - 1032) > 12) return;
+  const [x, y] = devXY(ev); if (Math.hypot(x - d0[0], y - d0[1]) > 10) return; go(2); }, true);
 document.addEventListener('pointerup', ev => { if (NO_TAP02) return; if (!OL || !luDown || Math.round(scroller.scrollTop / 1032) !== 1) return; const [x, y] = devXY(ev), d = Math.hypot(x - luDown[0], y - luDown[1]); luDown = null; if (d > 10 || y < 470 || y > 950) return;
   const X = luLayout(), k = LU.kk; let hit = -1; OL.forEach((sc, j) => { const c = LU.cl[j]; if (x >= X[j] + c[0] * k && x <= X[j] + c[1] * k) hit = j; });
   if (hit >= 0 && hit !== scIdx % OL.length) { scPrev = scIdx; scIdx = hit; clock = 0; scT = 0; } }, true);
@@ -2633,7 +2639,7 @@ function updateMove(i, dt) {
 let maxI = -1, hintT = -1e9; const FLOW = { started: false, r02: false };
 function gate() {
   /* 12/05 用户「这个现在流程先解除一下固定，因为我会频繁前后检查和优化」：调试期所有页面都开放，可以随意前后翻；展览前在网址加 ?lock=1 恢复按步骤解锁 */
-  const lkQ = new URLSearchParams(location.search).get('lock'), m = (lkQ === '0' || (lkQ !== '1' && !EXHIBIT)) ? 7 :   /* 展览模式默认按步骤解锁；?lock=0 全开、?lock=1 强制锁 */ !FLOW.started ? 0 : !FLOW.r02 ? 1 : !P.sexChosen ? 2 :   /* 12/08 用户「各个页面进行锁定，特别是首屏……第一幕没有放完一遍是不能向下滑的」：没点开始只有 01；02 轮完一圈前只到 02 */ !genDone ? 3 : G.open < .9 ? 5 : 7;
+  const lkQ = new URLSearchParams(location.search).get('lock'), m = (lkQ === '0' || (lkQ !== '1' && !EXHIBIT)) ? 7 :   /* 展览模式默认按步骤解锁；?lock=0 全开、?lock=1 强制锁 */ !FLOW.started ? 0 : !P.sexChosen ? 2 :   /* 12/09 用户「第一幕播放的时候你点击或者是往下滑，它都可以直接进入下一幕」：取消 02 必须播完一轮才能到 03 的锁（12/08 加的） */   /* 12/08 用户「各个页面进行锁定，特别是首屏……第一幕没有放完一遍是不能向下滑的」：没点开始只有 01；02 轮完一圈前只到 02 */ !genDone ? 3 : G.open < .9 ? 5 : 7;
   if (m === maxI) return; maxI = m;
   document.querySelectorAll('section').forEach((sec, k) => sec.style.display = k <= m ? '' : 'none');
   navBtns.forEach((b, k) => { const lk = GRP[k].secs[0] > m; b.classList.toggle('lock', lk); b.setAttribute('aria-disabled', lk); });
