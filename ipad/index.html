@@ -2633,7 +2633,7 @@ scroller.addEventListener('touchmove', e => { if (ty0 !== null && ty0 - e.touche
 
 /* 展场：下一步提示、空闲重置、触摸保护（审查第 4、7 条） */
 /* 12/05 用户调试中：无操作弹窗默认关闭。展览现场用 ?idle=60 打开（单位：秒）。 */
-const IDLE_Q = new URLSearchParams(location.search).get('idle'); let IDLE = IDLE_Q !== null ? (+IDLE_Q ? +IDLE_Q * 1000 : Infinity) : (EXHIBIT ? 45000 : Infinity), IDLE2 = 15000   /* 12/07 用户「闲置两档，现在有点太久了」：45 s 提醒，再 15 s 回首页（原 90 + 45） */   /* 展览模式默认 90 s 出「계속할까요?」，再 45 s 回首页；?idle=0 关闭 */;   /* 12/05：工作人员面板可改 */
+const IDLE_Q = new URLSearchParams(location.search).get('idle'); let IDLE = IDLE_Q !== null ? (+IDLE_Q ? +IDLE_Q * 1000 : Infinity) : (EXHIBIT ? (() => { try { const v = localStorage.getItem('uflo-idle'); return v === null ? 45000 : (+v ? +v * 1000 : Infinity); } catch (e) { return 45000; } })() : Infinity), IDLE2 = 10000   /* 12/07 用户「闲置两档，现在有点太久了」：45 s 提醒；12/08 用户「ipad重置时间设置为10s」：提醒后 10 s 回首页 */   /* 展览模式默认 90 s 出「계속할까요?」，再 45 s 回首页；?idle=0 关闭 */;   /* 12/05：工作人员面板可改 */
 let lastAct = performance.now(), chI = -1, chT = 0; const AUTO02 = { prev: -1, seen: new Set(), wrap: false };
 /* 12/04 修：之前任何一次触摸都会先把提示框收起，导致「처음으로」点不到。提示框出现后，只有两个按钮能处理它 */
 const bump = () => { if (!$('#idle').classList.contains('on')) lastAct = performance.now(); };
@@ -2727,7 +2727,7 @@ setInterval(() => { if (performance.now() - lastAct > 60000) ['pin', 'staff'].fo
 $('#stClose').onclick = () => sheet('staff', false); $('#stReset').onclick = () => { sheet('staff', false); restart(); };
 document.querySelectorAll('#stSnd button').forEach(b => b.onclick = () => { try { voCtx = voCtx || new (window.AudioContext || window.webkitAudioContext)(); b.dataset.v === '1' ? voCtx.resume() : voCtx.suspend(); } catch (e) {} document.querySelectorAll('#stSnd button').forEach(x => x.classList.toggle('on', x === b)); });
 document.querySelectorAll('#stHd button').forEach(b => b.onclick = () => { document.documentElement.dataset.hd = b.dataset.v; lastAnno = ''; document.querySelectorAll('#stHd button').forEach(x => x.classList.toggle('on', x === b)); });   /* 12/06 조절점 시안 A／B／C */
-document.querySelectorAll('#stIdle button').forEach(b => b.onclick = () => { const v = +b.dataset.v; IDLE = v ? v * 1000 : Infinity; IDLE2 = 15000; lastAct = performance.now(); document.querySelectorAll('#stIdle button').forEach(x => x.classList.toggle('on', x === b)); });
+document.querySelectorAll('#stIdle button').forEach(b => b.onclick = () => { const v = +b.dataset.v; IDLE = v ? v * 1000 : Infinity; IDLE2 = 10000; try { localStorage.setItem('uflo-idle', String(v)); } catch (e) {}   /* 12/08：运营菜单选的时间记住，自动初始化重新载入后不再变回默认 */ lastAct = performance.now(); document.querySelectorAll('#stIdle button').forEach(x => x.classList.toggle('on', x === b)); });
 /* ── 누비 인사：引擎 ── */
 const devS = () => device.getBoundingClientRect().width / 1376;
 function devPt(el) { const r = el.getBoundingClientRect(), d = device.getBoundingClientRect(), k = devS(); return [(r.left + r.width / 2 - d.left) / k, (r.top + r.height / 2 - d.top) / k]; }

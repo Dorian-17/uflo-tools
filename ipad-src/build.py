@@ -92,7 +92,7 @@ def rep(a, b):
     html = html.replace(a, b)
 
 # 1. exhibition mode + same-origin card page
-rep('<html lang="ko">', '<html lang="ko" data-exhibit="1" data-card="card/">')
+rep('<html lang="ko">', '<html lang="ko" data-log="" data-exhibit="1" data-card="card/">')   # data-log: 统计 Apps Script 网址（12/07 另一会话加入，填入后开始上传）
 
 # 2. home-screen app metadata
 rep('<meta name="viewport" content="width=device-width,initial-scale=1">',
