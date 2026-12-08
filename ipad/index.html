@@ -2664,16 +2664,23 @@ const stDay = () => { const k = KST(); return `${k.y}-${p2(k.m)}-${p2(k.d)}`; };
 const EXPO = { '2026-12-07': [10, 20], '2026-12-08': [10, 20], '2026-12-09': [10, 20], '2026-12-10': [10, 20], '2026-12-11': [10, 20], '2026-12-12': [10, 18] };
 const stPhase = () => { const k = KST(), w = EXPO[`${k.y}-${p2(k.m)}-${p2(k.d)}`]; return w && k.h >= w[0] && k.h < w[1] ? 'expo' : 'test'; };
 const stGet = () => { try { return JSON.parse(localStorage.getItem('uflo-visits') || '{}'); } catch (e) { return {}; } };
-const stPut = o => { try { localStorage.setItem('uflo-visits', JSON.stringify(o)); } catch (e) {} };
+const stPut = o => { const j = JSON.stringify(o); try { localStorage.setItem('uflo-visits', j); } catch (e) { stTrim(); try { localStorage.setItem('uflo-visits', j); } catch (e2) {} } };
 let stDone = false;
 let stCurPh = 'test';   // 这一轮「시작」的归属；「완료」跟着它，跨过闭馆时间也不拆开
 function stBump(kind = 's') { const ph = kind === 's' ? (stCurPh = stPhase()) : stCurPh, o = stGet(), d = ph === 'expo' ? stDay() : 'test'; o[d] = o[d] || { s: 0, c: 0 }; o[d][kind]++; stPut(o);
   const k = KST(), ev = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), time: `${stDay()} ${p2(k.h)}:${p2(k.mi)}:${p2(k.s)}`, date: stDay(), event: kind === 's' ? 'start' : 'complete', phase: ph };
-  const L = stArr('uflo-log'); L.push(ev); stSet('uflo-log', L); const Q = stArr('uflo-q'); Q.push(ev); stSet('uflo-q', Q); stSync(); }
+  const L = stArr('uflo-log'); L.push(ev); stSet('uflo-log', L); stQ(ev); stSync(); }
 /* 12/05 用户「每天记录能否云端保存……因为是租的 iPad」：三层保存——① 每条事件立刻发到 Google 表「UFLO_iPad_体验记录_2026」（Apps Script）；
    断网时排队，恢复后补传，表那边按 id 去重；② 浏览器里留一份完整事件日志；③ 운영 메뉴「파일로 저장」导出 CSV 到「文件」App。 */
 const LOG_URL = new URLSearchParams(location.search).get('log') || document.documentElement.dataset.log || '';   /* 部署 Apps Script 后填入网页应用网址 */
-const stArr = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return []; } }, stSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const stArr = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return []; } };
+/* 12/08 用户「每日人数统计和总共人数统计是否在正常运行」总查：云端没接时「待上传」队列只增不减，和完整日志各存一份，展期后半段可能撑满网页存储，
+   人数就写不进去（不报错）。改为：① 没有上传去处时不进队列，开机清掉旧队列；② 写满时先丢队列、再删日志里的逐页（step）记录，保住人数和开始／完成／卡片记录。 */
+const stUp = () => !!(LOG_URL || stDB);
+function stTrim() { try { if (!stUp()) localStorage.removeItem('uflo-q'); const L = JSON.parse(localStorage.getItem('uflo-log') || '[]'); localStorage.setItem('uflo-log', JSON.stringify(L.filter(v => v.event !== 'step'))); } catch (e) {} }
+const stSet = (k, v) => { const j = JSON.stringify(v); try { localStorage.setItem(k, j); } catch (e) { stTrim(); try { localStorage.setItem(k, j); } catch (e2) {} } };
+const stQ = e => { if (!stUp()) return; const Q = stArr('uflo-q'); Q.push(e); stSet('uflo-q', Q); };
+setTimeout(() => { if (!stUp()) try { localStorage.removeItem('uflo-q'); } catch (e) {} }, 8000);
 let stBusy = false, stLastOk = '';
 /* 两条上传路：在 claude.ai artifact 里运行时，写进 artifact 自带的数据库（visits，只有所有者能读）；单独部署时，发到 Google 表的 Apps Script。 */
 let stDB = null, stDL = null;
@@ -2694,7 +2701,7 @@ window.UFLO_FUN = (function () {
   const ev = (event, x) => { if (!sid) return; const k = KST();
     const e = Object.assign({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), time: `${stDay()} ${p2(k.h)}:${p2(k.mi)}:${p2(k.s)}`,
       date: stDay(), event, phase: stCurPh, sid, lang: typeof LANG !== 'undefined' ? LANG : '' }, x || {});
-    const L = stArr('uflo-log'); L.push(e); stSet('uflo-log', L); const Q = stArr('uflo-q'); Q.push(e); stSet('uflo-q', Q); stSync(); };
+    const L = stArr('uflo-log'); L.push(e); stSet('uflo-log', L); stQ(e); stSync(); };
   setInterval(() => { if (!sid) return; const sc = document.getElementById('scroller'); if (!sc) return; const i = Math.round(sc.scrollTop / 1032);
     if (i > maxI) { for (let n = maxI + 1; n <= i; n++) ev('step', { step: n + 1 }); maxI = i; } }, 500);
   return {
@@ -2703,7 +2710,7 @@ window.UFLO_FUN = (function () {
     card(n, tok) { ev('card', { step: n, card: tok ? String(tok).substr(18, 4) : '' }); } };
 })();
 function sheet(id, on) { $('#' + id).classList.toggle('on', on); lastAct = performance.now(); }
-function stRender() { const o = stGet(), d = stDay(), t = (stPhase() === 'expo' && o[d]) || { s: 0, c: 0 }, days = Object.keys(o).filter(k => EXPO[k]).sort(), tst = o.test || { s: 0, c: 0 }; let S = 0, C = 0; days.forEach(k => { S += o[k].s; C += o[k].c; });
+function stRender() { const o = stGet(), d = stDay(), t = (EXPO[d] && o[d]) || { s: 0, c: 0 }   /* 12/08：闭馆后（20:00 以后）打开运营菜单也显示今天的人数，原来窗口外显示 0 / 0 */, days = Object.keys(o).filter(k => EXPO[k]).sort(), tst = o.test || { s: 0, c: 0 }; let S = 0, C = 0; days.forEach(k => { S += o[k].s; C += o[k].c; });
   $('#stToday').textContent = `${t.s} / ${t.c}`; $('#stAll').textContent = `${S} / ${C}`;
   $('#stDays').innerHTML = (days.length ? days.map(k => `${k.slice(5).replace('-', '.')}　${o[k].s} / ${o[k].c}`).join('<br>') : '전시 기록 없음') + `<br><span style="opacity:.7">기간 외(테스트)　${tst.s} / ${tst.c}</span>`; }
 function openStaff() { stRender(); stCloudRender(); stSync(); if (window.stOffRender) window.stOffRender(); $('#stWipe').textContent = '기록 지우기'; delete $('#stWipe').dataset.arm;
