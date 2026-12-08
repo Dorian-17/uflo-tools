@@ -1960,9 +1960,14 @@ function garmentMarkup() {
   const garment = smpOn() ? '' : `<g><g opacity="${clamp((G.open - .15) * 2).toFixed(2)}">${slv}</g>
       <g transform="${mvT}">${gsh}<clipPath id="jkC"><path d="${gs.clip}"/></clipPath><path d="${gs.d}" fill="${gs.fill}" fill-rule="evenodd" stroke="#121212" stroke-width="${sw(2.2)}" stroke-linejoin="round"/>${gs.extra}</g></g>`;
   /* 12/08 用户「试衣袋上原本计划的 UFLO 和弘大的联名标记没有了」：恢复联名印字。依据 12/04「洗衣袋上面写上弘大联名的标志」、12/05「干洗袋上印字的呀」；
-     12/05 照参考图重画时误把「印字」和挂钩、吊牌一起拿掉了（Claude 误判）。规格同素材包 v2.2：左胸竖排 UFLO / × / HONGIK，Archivo 加宽（125%），墨色，不用校徽；拉链拉开时随两半一起分开 */
-  const cx0 = -(bag.w * .5), cy0 = bag.sh + .3 * bag.w;
-  const collab = `<text text-anchor="middle" font-family="Archivo" font-stretch="125%" font-weight="500" font-size="19" letter-spacing="3.8" fill="#121212" stroke="#FFFFFF" stroke-opacity=".7" stroke-width="3" stroke-linejoin="round" paint-order="stroke"><tspan x="${cx0.toFixed(1)}" y="${cy0.toFixed(1)}">UFLO</tspan><tspan x="${cx0.toFixed(1)}" y="${(cy0 + 26).toFixed(1)}" font-family="Pretendard Variable, sans-serif" font-stretch="100%" font-size="16" letter-spacing="0">×</tspan><tspan x="${cx0.toFixed(1)}" y="${(cy0 + 52).toFixed(1)}">HONGIK</tspan></text>`;
+     12/05 照参考图重画时误把「印字」和挂钩、吊牌一起拿掉了（Claude 误判）。不用校徽（12/04）；拉链拉开时随左半边一起分开。
+     12/08 用户嫌三行竖排「不高级」，从 4 个方案里选 A「但是两边走中间竖线对齐」：官方 UFLO 字标｜细竖线｜HONGIK 单行；
+     以竖线为轴，字标右缘、HONGIK 左缘离竖线等距，两边都对竖线的中点垂直居中；整组以竖线为中心放在左胸。HONGIK 用 Archivo 加宽、细字重、字距 +16%（品牌标签样式） */
+  const WMK = garmentMarkup.wm || (garmentMarkup.wm = (document.querySelector('#mark svg') || { innerHTML: '' }).innerHTML);
+  const lh = 11, cg = 7.5, hs = 10.5, axX = -bag.w * .5, axY = bag.sh + .27 * bag.w, wmW = lh * 2175.2 / 422;
+  const collab = `<g fill="#121212" fill-opacity=".9"><g transform="translate(${(axX - cg - wmW).toFixed(1)} ${(axY - lh / 2).toFixed(1)}) scale(${(lh / 422).toFixed(5)}) translate(0 8)">${WMK}</g>`
+    + `<line x1="${axX.toFixed(1)}" y1="${(axY - lh / 2 - 1.5).toFixed(1)}" x2="${axX.toFixed(1)}" y2="${(axY + lh / 2 + 1.5).toFixed(1)}" stroke="#121212" stroke-opacity=".9" stroke-width=".8"/>`
+    + `<text x="${(axX + cg).toFixed(1)}" y="${(axY + hs * .36).toFixed(1)}" font-family="Archivo" font-stretch="125%" font-weight="300" font-size="${hs}" letter-spacing="${(hs * .16).toFixed(2)}">HONGIK</text></g>`;
   const half = (side) => { if (tO >= 1) return ''; const e = easeOut(op), dx = side * 420 * e, ang = -side * 14 * e;
     return `<g transform="translate(${dx.toFixed(1)} 0)" opacity="${(1 - fade).toFixed(2)}"><g transform="rotate(${ang.toFixed(2)} ${(side * bag.w * .9).toFixed(1)} ${shY.toFixed(1)})">
       <clipPath id="bh${side}"><rect x="${side < 0 ? -2000 : 0}" y="0" width="2000" height="1200"/></clipPath>
