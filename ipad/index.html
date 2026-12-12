@@ -360,8 +360,8 @@ section.in .act.off,.act.off{opacity:0;pointer-events:none}
 #staff .seg{display:flex;gap:6px}#staff .seg button{height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:none;font:14px var(--f-kr);color:var(--ink);cursor:pointer}
 #staff .seg button.on{background:var(--ink);border-color:var(--ink);color:var(--white)}
 #staff .n{font:600 22px var(--f-en,sans-serif)}
-#staff .row2{display:flex;gap:12px;margin-top:20px}#staff .row2 button{flex:1;height:56px;border-radius:28px;font:16px var(--f-kr);cursor:pointer;border:1px solid var(--ink);background:none;color:var(--ink)}
-#staff .row2 button.p{background:var(--ink);color:var(--white)}
+#staff .row2,#stLog .row2{display:flex;gap:12px;margin-top:20px}#staff .row2 button,#stLog .row2 button{flex:1;height:56px;border-radius:28px;font:16px var(--f-kr);cursor:pointer;border:1px solid var(--ink);background:none;color:var(--ink)}
+#staff .row2 button.p,#stLog .row2 button.p{background:var(--ink);color:var(--white)}
 
 /* 12/05 07 卡面写入（卡片对话，用户「卡面写入 ipad」）：
    ① 先输入名字，才拿得到卡（用户 12/05 定）② A 面 6 张由观众自选：42 33 12 32 27 29（用户 12/05 定；12 号＝弘益限定，标为校徽｜竖线｜UFLO 图标）
@@ -637,8 +637,13 @@ html[data-thk=b] #card.cv12 .fa::after,html[data-thk=b] #card.cv12 .fb::after{bo
     <div class="r"><span>자동 초기화</span><div class="seg" id="stIdle"><button data-v="0">끄기</button><button data-v="15">15초</button><button data-v="20">20초</button><button data-v="30">30초</button></div></div>
     <div class="r" id="stOffR" style="display:none"><span>오프라인 준비</span><span id="stOff" style="font-size:14px;color:var(--gray)">—</span></div>
     <div class="r"><span>클라우드</span><span id="stCloud" style="font-size:14px;color:var(--gray)">—</span></div>
-    <div class="row2"><button id="stFile">파일로 저장</button><button id="stWipe">기록 지우기</button></div>
+    <div class="row2"><button id="stFile">기록 내보내기</button><button id="stView">기록 보기</button><button id="stWipe">기록 지우기</button></div>
     <div class="row2"><button id="stReset">처음부터 다시</button><button id="stClose" class="p">닫기</button></div></div></div>
+  <div id="stLog" class="sheet" role="dialog" aria-modal="true" aria-labelledby="stLogT"><div class="box" style="width:880px;max-height:960px;display:flex;flex-direction:column">
+    <p class="t" id="stLogT">기록 보기</p>
+    <div id="stLogSum" style="font:15px/1.7 var(--f-kr);color:var(--ink);display:flex;gap:40px;margin:8px 0 14px"></div>
+    <textarea id="stLogTxt" readonly style="flex:1;min-height:300px;width:100%;box-sizing:border-box;font:12px/1.5 ui-monospace,Menlo,monospace;color:var(--graphite);background:#F7F7F7;border:1px solid var(--line);border-radius:12px;padding:12px;resize:none"></textarea>
+    <div class="row2"><button id="stLogCopy">전체 복사</button><button id="stLogX" class="p">닫기</button></div></div></div>
   <div id="rot">가로로 돌려 주세요 · Please turn sideways</div>
   <div id="idle" role="dialog" aria-modal="true"><div class="box"><p class="t">계속할까요?</p><p class="b">잠시 뒤 처음 화면으로 돌아가요.</p><div class="row"><button id="idleReset">처음으로</button><button id="idleGo" class="p">계속하기</button></div></div></div>
   <div id="ring" style="position:absolute;left:498px;top:868px;width:380px;height:130px;z-index:6;cursor:pointer;touch-action:none;pointer-events:none" aria-label="발밑을 꾹 누르기"></div>
@@ -2738,9 +2743,30 @@ const ymEnd = open => { cancelAnimationFrame(ymRaf); YM.classList.remove('press'
 YM.addEventListener('pointerup', () => ymEnd(true)); YM.addEventListener('pointerleave', () => ymEnd(false)); YM.addEventListener('pointercancel', () => ymEnd(false));
 YM.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sheet('about', true); } });
 $('#aboutX').onclick = () => sheet('about', false); $('#about').addEventListener('click', e => { if (e.target.id === 'about') sheet('about', false); });
-$('#stFile').onclick = () => { const L = stArr('uflo-log'), csv = '﻿time,date,event,phase,id\n' + L.map(v => `${v.time},${v.date},${v.event},${v.phase || ''},${v.id}`).join('\n'), fn = `UFLO_iPad_기록_${stDay()}.csv`, b = $('#stFile');
-  if (stDL) { stDL.save({ filename: fn, data: new Blob([csv], { type: 'text/csv' }) }).then(() => b.textContent = '저장했어요', () => b.textContent = '저장 안 됨').finally(() => setTimeout(() => b.textContent = '파일로 저장', 1800)); return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = fn; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+/* 12/12 用户「现在记录怎么导出」：展厅 iPad 跑在原生壳（WKWebView）里，壳没有处理下载，原来的 <a download> 点了没反应。
+   改为：claude.ai 里照旧存文件；其他环境先试 iOS 分享面板（存到「文件」、AirDrop、邮件），不行就复制到剪贴板；另加「기록 보기」在屏幕上直接看。
+   CSV 补上 sid、lang、step、card 列，能看出每位观众走到第几页 */
+const stCSV = () => { const L = stArr('uflo-log'), q = v => v === undefined || v === null ? '' : String(v).replace(/[",\n]/g, ' ');
+  return '\ufeff' + 'time,date,event,phase,sid,lang,step,card,id\n' + L.map(v => [v.time, v.date, v.event, v.phase, v.sid, v.lang, v.step, v.card, v.id].map(q).join(',')).join('\n'); };
+const stCopy = async txt => { try { await navigator.clipboard.writeText(txt); return true; } catch (e) {}
+  try { const t = document.createElement('textarea'); t.value = txt; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(t); t.select(); t.setSelectionRange(0, txt.length); const ok = document.execCommand('copy'); t.remove(); return ok; } catch (e) { return false; } };
+const stFlash = (b, msg, base) => { b.textContent = msg; setTimeout(() => b.textContent = base, 2600); };
+$('#stFile').onclick = async () => { const csv = stCSV(), fn = `UFLO_iPad_기록_${stDay()}.csv`, b = $('#stFile'), base = '기록 내보내기'; lastAct = performance.now();
+  if (stDL) { stDL.save({ filename: fn, data: new Blob([csv], { type: 'text/csv' }) }).then(() => stFlash(b, '저장했어요', base), () => stFlash(b, '저장 안 됨', base)); return; }
+  try { const f = new File([csv], fn, { type: 'text/csv' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: fn }); stFlash(b, '보냈어요', base); return; } }
+  catch (e) { if (e && e.name === 'AbortError') { stFlash(b, '취소했어요', base); return; } }
+  if (await stCopy(csv)) { stFlash(b, '복사했어요 · 메모에 붙여 넣기', base); return; }
+  stFlash(b, '「기록 보기」에서 확인하세요', base); stLogOpen(); };
+function stLogOpen() { const L = stArr('uflo-log'), o = stGet(), days = Object.keys(o).filter(k => EXPO[k]).sort();
+  const reach = {}; L.forEach(v => { if (v.phase === 'expo' && v.sid && v.step) reach[v.sid] = Math.max(reach[v.sid] || 0, +v.step); });
+  const n = Object.values(reach), cnt = k => n.filter(x => x >= k).length;
+  $('#stLogSum').innerHTML = `<div><b>날짜별 · 시작 / 완료</b><br>${days.map(k => `${k.slice(5).replace('-', '.')}　${o[k].s} / ${o[k].c}`).join('<br>') || '—'}</div>`
+    + `<div><b>몇 번째 화면까지 왔나 (전시 시간, ${n.length}명)</b><br>${[1,2,3,4,5,6,7,8].map(k => `${String(k).padStart(2, '0')}　${cnt(k)}`).join('<br>')}</div>`;
+  $('#stLogTxt').value = stCSV().replace(/^\ufeff/, ''); sheet('stLog', true); }
+$('#stView').onclick = () => stLogOpen();
+$('#stLogX').onclick = () => sheet('stLog', false);
+$('#stLogCopy').onclick = async () => { const b = $('#stLogCopy'); stFlash(b, (await stCopy(stCSV())) ? '복사했어요' : '복사 안 됨 · 길게 눌러 선택하세요', '전체 복사'); };
 $('#stWipe').onclick = () => { const b = $('#stWipe'); if (!b.dataset.arm) { b.dataset.arm = 1; b.textContent = '한 번 더 누르면 지워져요'; return; } stPut({}); stSet('uflo-log', []); stSet('uflo-q', []); delete b.dataset.arm; b.textContent = '지웠어요'; stRender(); };   /* 开展前先清掉测试记录 */
 /* 运营密码（12/07 AI 建议 1207，可改）；菜单放着 60 秒没人碰自动关 */
 const STAFF_PIN = '1207'; let pinV = '';
@@ -2750,7 +2776,9 @@ document.querySelectorAll('#pin .pad button').forEach(b => b.onclick = () => { c
   if (k === 'x') { pinV = ''; sheet('pin', false); return; } if (k === 'b') { pinV = pinV.slice(0, -1); pinPaint(); return; }
   if (pinV.length >= 4) return; pinV += b.textContent; pinPaint();
   if (pinV.length === 4) setTimeout(() => { if (pinV === STAFF_PIN) { sheet('pin', false); openStaff(); } else { const p = $('#pin'); p.classList.add('bad'); setTimeout(() => p.classList.remove('bad'), 450); } pinV = ''; pinPaint(); }, 180); });
-setInterval(() => { if (performance.now() - lastAct > 60000) ['pin', 'staff'].forEach(id => { if ($('#' + id).classList.contains('on')) sheet(id, false); }); }, 5000);
+const STAFF_IDS = ['pin', 'staff', 'stLog']; let staffT = 0;
+document.addEventListener('pointerdown', ev => { if (ev.target.closest('#pin,#staff,#stLog')) staffT = performance.now(); }, true);
+const _sheet0 = sheet; sheet = (id, on) => { if (on && STAFF_IDS.includes(id)) staffT = performance.now(); _sheet0(id, on); };
 $('#stClose').onclick = () => sheet('staff', false); $('#stReset').onclick = () => { sheet('staff', false); restart(); };
 document.querySelectorAll('#stSnd button').forEach(b => b.onclick = () => { try { voCtx = voCtx || new (window.AudioContext || window.webkitAudioContext)(); b.dataset.v === '1' ? voCtx.resume() : voCtx.suspend(); } catch (e) {} document.querySelectorAll('#stSnd button').forEach(x => x.classList.toggle('on', x === b)); });
 document.querySelectorAll('#stHd button').forEach(b => b.onclick = () => { document.documentElement.dataset.hd = b.dataset.v; lastAnno = ''; document.querySelectorAll('#stHd button').forEach(x => x.classList.toggle('on', x === b)); });   /* 12/06 조절점 시안 A／B／C */
@@ -2963,6 +2991,8 @@ function kiosk(i, p, now) {
      ② 02 自动轮播只看不点，但不再无限豁免：75 s 没人碰（一轮约 45 s）照样提醒；
      ③ 点过「체험 시작하기」后又回到首屏、没人碰：IDLE 后直接静默重载，清掉上一位的体型与卡片；
      ④ 08 已出 QR：给扫码留时间，提醒不早于 30 s。 */
+  /* 12/12：运营菜单、记录页打开时暂停闲置计时（看记录时不会被重置）；3 分钟没碰就自动关掉，之后照常计时 */
+  if (STAFF_IDS.some(id => $('#' + id).classList.contains('on'))) { if (now - staffT < 180000) lastAct = now; else STAFF_IDS.forEach(id => sheet(id, false)); }
   if (i !== kioskI) { kioskI = i; if (!$('#idle').classList.contains('on')) lastAct = now; }
   const idle = now - lastAct;
   if (i === 0) { if (!FLOW.started || INTRO.on) lastAct = now; else if (idle > IDLE) { lastAct = now; restart(); } }
